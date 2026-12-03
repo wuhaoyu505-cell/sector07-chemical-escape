@@ -186,6 +186,10 @@
     Sector7.Puzzles.handleHotspot(targetInfo.hotspotId);
   }
 
+  function isForceLandscape() {
+    return document.body && document.body.classList.contains('force-landscape');
+  }
+
   function bindInputs() {
     global.addEventListener('keydown', function (e) {
       var code = e.code;
@@ -245,10 +249,12 @@
         return;
       }
       if (!isDraggingLook) return;
-      var dx = e.clientX - lastPtr.x;
-      var dy = e.clientY - lastPtr.y;
+      var rawDx = e.clientX - lastPtr.x;
+      var rawDy = e.clientY - lastPtr.y;
       lastPtr.x = e.clientX;
       lastPtr.y = e.clientY;
+      var dx = isForceLandscape() ? rawDy : rawDx;
+      var dy = isForceLandscape() ? -rawDx : rawDy;
       if (Math.abs(dx) + Math.abs(dy) > 3) {
         dragMoved = true;
       }
@@ -261,10 +267,17 @@
       var wasClick = isDraggingLook && !dragMoved;
       isDraggingLook = false;
       if (wasClick && !isOverlayBlocking()) {
-        // 先检测鼠标点击位置射线，再兜底准星目标
+        // 先检测鼠标/触屏点击位置射线（兼容微信/手机强制横屏 90° 坐标映射），再兜底准星目标
         var rect = canvasEl.getBoundingClientRect();
-        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        var px = (e.clientX - rect.left) / rect.width;
+        var py = (e.clientY - rect.top) / rect.height;
+        if (isForceLandscape()) {
+          pointerNdc.x = py * 2 - 1;
+          pointerNdc.y = px * 2 - 1;
+        } else {
+          pointerNdc.x = px * 2 - 1;
+          pointerNdc.y = -py * 2 + 1;
+        }
         var hit = raycastAtNdc(pointerNdc, 14.0) || hoveredTarget;
         if (hit) {
           triggerInteraction(hit);
@@ -276,7 +289,7 @@
       e.preventDefault();
     });
 
-    // 移动端虚拟摇杆绑定
+    // 移动端虚拟摇杆绑定（自动适配强制横屏 90° 旋转方向）
     var joyBase = document.getElementById('touchJoystick');
     var joyKnob = document.getElementById('touchJoyKnob');
     if (joyBase && joyKnob) {
@@ -287,8 +300,10 @@
         var rect = joyBase.getBoundingClientRect();
         var cx = rect.left + rect.width / 2;
         var cy = rect.top + rect.height / 2;
-        var dx = clientX - cx;
-        var dy = clientY - cy;
+        var rawDx = clientX - cx;
+        var rawDy = clientY - cy;
+        var dx = isForceLandscape() ? rawDy : rawDx;
+        var dy = isForceLandscape() ? -rawDx : rawDy;
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
         var clamped = Math.min(len, maxR);
         var nx = (dx / len) * clamped;

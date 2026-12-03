@@ -1007,338 +1007,370 @@
 }
 
 @media (max-width: 760px) and (orientation: portrait) {
-  body:not(.allow-portrait) .rotate-prompt {
+  body:not(.allow-portrait):not(.force-landscape) .rotate-prompt {
     display: flex;
   }
 }
 
 /* ==========================================================================
-   手机横屏原生全屏第一人称 3D 布局（如 844×390 / 915×412 / 667×375）
+   微信 / iPhone / 锁竖屏安卓机：自动 90° 强制横屏全屏容器（无需系统解锁旋转！）
    ========================================================================== */
-@media (max-height: 540px) and (orientation: landscape) {
-  body {
-    overflow: hidden;
-  }
+html.force-landscape-html {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
 
-  .game-shell {
-    max-width: none;
-    width: 100vw;
-    height: 100dvh;
-    min-height: 0;
-    padding: 0;
-    gap: 0;
-    overflow: hidden;
-    position: relative;
-  }
+body.force-landscape {
+  position: fixed !important;
+  top: 0;
+  left: 100vw;
+  width: 100dvh !important;
+  height: 100vw !important;
+  transform: rotate(90deg);
+  transform-origin: top left;
+  overflow: hidden !important;
+  margin: 0;
+}
 
-  /* 3D 视口全屏铺满横屏屏幕 */
-  .stage-area {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    z-index: 1;
-  }
+body.force-landscape .game-shell.title-bg-mode,
+body.force-landscape .game-shell.intro-cinema-mode,
+body.force-landscape .game-shell.title-bg-mode .scene-frame,
+body.force-landscape .game-shell.intro-cinema-mode .scene-frame {
+  width: 100%;
+  height: 100%;
+}
 
-  .scene-frame {
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    min-height: 0;
-    aspect-ratio: auto;
-    border: none;
-    border-radius: 0;
-  }
+/* ==========================================================================
+   手机横屏原生全屏第一人称 3D 布局（同时覆盖物理横屏与微信/竖屏 90° 强制横屏）
+   ========================================================================== */
+body.mobile-landscape {
+  overflow: hidden;
+}
 
-  /* 顶部悬浮超紧凑单行战术 HUD */
-  .hud-top {
-    position: fixed;
-    top: max(4px, env(safe-area-inset-top));
-    left: max(8px, env(safe-area-inset-left));
-    right: max(8px, env(safe-area-inset-right));
-    z-index: 40;
-    padding: 4px 8px;
-    gap: 6px;
-    flex-wrap: nowrap;
-    background: rgba(7, 13, 18, 0.72);
-    backdrop-filter: blur(6px);
-    border-color: rgba(132, 180, 198, 0.28);
-  }
+body.mobile-landscape .game-shell {
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  position: relative;
+}
 
-  .hud-left {
-    width: auto;
-    min-width: 0;
-    gap: 6px;
-  }
+/* 3D 视口全屏铺满横屏屏幕 */
+body.mobile-landscape .stage-area {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
 
-  .sector-tag {
-    display: none;
-  }
+body.mobile-landscape .scene-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
 
-  .room-title-wrap {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
+/* 顶部悬浮超紧凑单行战术 HUD */
+body.mobile-landscape .hud-top {
+  position: fixed;
+  top: 4px;
+  left: 8px;
+  right: 8px;
+  z-index: 40;
+  padding: 4px 8px;
+  gap: 6px;
+  flex-wrap: nowrap;
+  background: rgba(7, 13, 18, 0.72);
+  backdrop-filter: blur(6px);
+  border-color: rgba(132, 180, 198, 0.28);
+}
 
-  .room-title {
-    font-size: 0.78rem;
-    white-space: nowrap;
-  }
+body.mobile-landscape .hud-left {
+  width: auto;
+  min-width: 0;
+  gap: 6px;
+}
 
-  .room-nav-pips {
-    gap: 3px;
-  }
+body.mobile-landscape .sector-tag {
+  display: none;
+}
 
-  .room-pip {
-    font-size: 0.62rem;
-    padding: 1px 5px;
-  }
+body.mobile-landscape .room-title-wrap {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
 
-  .ecg-widget {
-    flex: 0 0 auto;
-    padding: 2px 6px;
-    gap: 5px;
-  }
+body.mobile-landscape .room-title {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
 
-  #ecgCanvas {
-    width: 54px;
-    height: 22px;
-    max-width: 54px;
-  }
+body.mobile-landscape .room-nav-pips {
+  gap: 3px;
+}
 
-  .ecg-meta {
-    min-width: 44px;
-  }
+body.mobile-landscape .room-pip {
+  font-size: 0.62rem;
+  padding: 1px 5px;
+}
 
-  .ecg-status {
-    font-size: 0.64rem;
-  }
+body.mobile-landscape .ecg-widget {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  gap: 5px;
+}
 
-  .ecg-value {
-    font-size: 0.62rem;
-  }
+body.mobile-landscape #ecgCanvas {
+  width: 54px;
+  height: 22px;
+  max-width: 54px;
+}
 
-  .hud-right {
-    width: auto;
-    gap: 5px;
-    flex-wrap: nowrap;
-    margin-left: auto;
-  }
+body.mobile-landscape .ecg-meta {
+  min-width: 44px;
+}
 
-  .mission-timer {
-    font-size: 0.7rem;
-    padding: 3px 6px;
-  }
+body.mobile-landscape .ecg-status {
+  font-size: 0.64rem;
+}
 
-  .ppe-badge {
-    font-size: 0.66rem;
-    padding: 3px 6px;
-  }
+body.mobile-landscape .ecg-value {
+  font-size: 0.62rem;
+}
 
-  .hud-btn-group {
-    width: auto;
-    flex-wrap: nowrap;
-    gap: 3px;
-  }
+body.mobile-landscape .hud-right {
+  width: auto;
+  gap: 5px;
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
 
-  .hud-btn {
-    padding: 3px 6px;
-    font-size: 0.76rem;
-  }
+body.mobile-landscape .mission-timer {
+  font-size: 0.7rem;
+  padding: 3px 6px;
+}
 
-  .hud-btn-label,
-  .desktop-only-btn,
-  .fps-controls-hint {
-    display: none;
-  }
+body.mobile-landscape .ppe-badge {
+  font-size: 0.66rem;
+  padding: 3px 6px;
+}
 
-  /* 悬浮状态提示条（轻量化不遮挡视野，长句自动换行不截断） */
-  .narration-bar {
-    position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 44px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: auto;
-    max-width: 76vw;
-    z-index: 35;
-    padding: 3px 10px;
-    font-size: 0.7rem;
-    line-height: 1.35;
-    background: rgba(6, 11, 16, 0.74);
-    backdrop-filter: blur(4px);
-    border-radius: 8px;
-    white-space: normal;
-    text-align: center;
-    pointer-events: none;
-  }
+body.mobile-landscape .hud-btn-group {
+  width: auto;
+  flex-wrap: nowrap;
+  gap: 3px;
+}
 
-  .active-item-banner {
-    position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 68px);
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 38;
-    padding: 3px 10px;
-    font-size: 0.72rem;
-    white-space: nowrap;
-  }
+body.mobile-landscape .hud-btn {
+  padding: 3px 6px;
+  font-size: 0.76rem;
+}
 
-  /* 底部居中悬浮装备快捷栏（为左下摇杆与右下交互键留出完整拇指操作区） */
-  .tactical-dock {
-    position: fixed;
-    bottom: max(6px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: auto;
-    max-width: 58vw;
-    z-index: 45;
-    padding: 4px 6px;
-    gap: 4px;
-    background: rgba(7, 13, 18, 0.76);
-    backdrop-filter: blur(6px);
-    border-color: rgba(132, 180, 198, 0.28);
-  }
+body.mobile-landscape .hud-btn-label,
+body.mobile-landscape .desktop-only-btn,
+body.mobile-landscape .fps-controls-hint {
+  display: none;
+}
 
-  .dock-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 0 2px;
-  }
+/* 悬浮状态提示条（轻量化不遮挡视野，长句自动换行不截断） */
+body.mobile-landscape .narration-bar {
+  position: fixed;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: 76%;
+  z-index: 35;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  background: rgba(6, 11, 16, 0.74);
+  backdrop-filter: blur(4px);
+  border-radius: 8px;
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+}
 
-  .dock-title,
-  .dock-sub {
-    display: none;
-  }
+body.mobile-landscape .active-item-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 38;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
 
-  .dock-actions {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 5px;
-  }
+/* 底部居中悬浮装备快捷栏（为左下摇杆与右下交互键留出完整拇指操作区） */
+body.mobile-landscape .tactical-dock {
+  position: fixed;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: 58%;
+  z-index: 45;
+  padding: 4px 6px;
+  gap: 4px;
+  background: rgba(7, 13, 18, 0.76);
+  backdrop-filter: blur(6px);
+  border-color: rgba(132, 180, 198, 0.28);
+}
 
-  .selected-item-name {
-    font-size: 0.68rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 120px;
-  }
+body.mobile-landscape .dock-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
 
-  .dock-actions .btn {
-    padding: 2px 8px;
-    font-size: 0.68rem;
-    white-space: nowrap;
-  }
+body.mobile-landscape .dock-title,
+body.mobile-landscape .dock-sub {
+  display: none;
+}
 
-  .inventory-grid {
-    grid-template-columns: repeat(8, minmax(34px, 42px));
-    gap: 4px;
-  }
+body.mobile-landscape .dock-actions {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
 
-  .inv-slot {
-    min-height: 38px;
-    padding: 2px;
-    gap: 1px;
-  }
+body.mobile-landscape .selected-item-name {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 120px;
+}
 
-  .inv-icon {
-    font-size: 0.96rem;
-  }
+body.mobile-landscape .dock-actions .btn {
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
 
-  .inv-name {
-    font-size: 0.54rem;
-    -webkit-line-clamp: 1;
-  }
+body.mobile-landscape .inventory-grid {
+  grid-template-columns: repeat(8, minmax(34px, 42px));
+  gap: 4px;
+}
 
-  /* 左侧虚拟摇杆 + 右侧交互按钮始终清晰可达 */
-  .touch-joystick {
-    display: flex;
-    left: max(16px, env(safe-area-inset-left));
-    bottom: max(12px, env(safe-area-inset-bottom));
-    width: 92px;
-    height: 92px;
-    z-index: 50;
-  }
+body.mobile-landscape .inv-slot {
+  min-height: 38px;
+  padding: 2px;
+  gap: 1px;
+}
 
-  .touch-interact-btn {
-    display: block;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(18px, env(safe-area-inset-bottom));
-    padding: 9px 14px;
-    font-size: 0.8rem;
-    z-index: 50;
-  }
+body.mobile-landscape .inv-icon {
+  font-size: 0.96rem;
+}
 
-  .world-marker-pin {
-    font-size: 0.64rem;
-    padding: 2px 6px;
-  }
+body.mobile-landscape .inv-name {
+  font-size: 0.54rem;
+  -webkit-line-clamp: 1;
+}
 
-  /* 横屏封面菜单与弹窗紧凑适配（避免纵向溢出） */
-  .overlay-screen.title-screen {
-    padding: 12px max(18px, env(safe-area-inset-left));
-    align-items: center;
-  }
+/* 左侧虚拟摇杆 + 右侧交互按钮始终清晰可达 */
+body.mobile-landscape .touch-joystick {
+  display: flex;
+  left: 16px;
+  bottom: 12px;
+  width: 92px;
+  height: 92px;
+  z-index: 50;
+}
 
-  .title-card-game {
-    padding: 14px 18px;
-    max-height: 92dvh;
-    overflow-y: auto;
-  }
+body.mobile-landscape .touch-interact-btn {
+  display: block;
+  right: 16px;
+  bottom: 18px;
+  padding: 9px 14px;
+  font-size: 0.8rem;
+  z-index: 50;
+}
 
-  .title-badge {
-    font-size: 0.66rem;
-    margin-bottom: 6px;
-    padding: 2px 8px;
-  }
+body.mobile-landscape .world-marker-pin {
+  font-size: 0.64rem;
+  padding: 2px 6px;
+}
 
-  .title-main {
-    margin-bottom: 8px;
-    gap: 2px;
-  }
+/* 横屏封面菜单与弹窗紧凑适配（避免纵向溢出） */
+body.mobile-landscape .overlay-screen.title-screen {
+  padding: 12px 18px;
+  align-items: center;
+}
 
-  .title-zh {
-    font-size: 1.45rem;
-  }
+body.mobile-landscape .title-card-game {
+  padding: 14px 18px;
+  max-height: 92%;
+  overflow-y: auto;
+}
 
-  .title-en {
-    font-size: 0.72rem;
-  }
+body.mobile-landscape .title-badge {
+  font-size: 0.66rem;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+}
 
-  .title-brief {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    margin-bottom: 10px;
-  }
+body.mobile-landscape .title-main {
+  margin-bottom: 8px;
+  gap: 2px;
+}
 
-  .title-features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 12px;
-  }
+body.mobile-landscape .title-zh {
+  font-size: 1.45rem;
+}
 
-  .feature-chip {
-    padding: 4px 8px;
-    font-size: 0.72rem;
-  }
+body.mobile-landscape .title-en {
+  font-size: 0.72rem;
+}
 
-  .title-actions {
-    gap: 8px;
-    margin-bottom: 6px;
-  }
+body.mobile-landscape .title-brief {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
 
-  .title-actions .btn {
-    padding: 7px 12px;
-    font-size: 0.8rem;
-  }
+body.mobile-landscape .title-features {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
 
-  .title-footnote {
-    font-size: 0.68rem;
-  }
+body.mobile-landscape .feature-chip {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+}
+
+body.mobile-landscape .title-actions {
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+body.mobile-landscape .title-actions .btn {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+}
+
+body.mobile-landscape .title-footnote {
+  font-size: 0.68rem;
+}
+
+body.mobile-landscape .modal-window,
+body.mobile-landscape .knowledge-modal {
+  max-height: 92%;
 }

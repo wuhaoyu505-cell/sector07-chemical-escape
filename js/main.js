@@ -62,7 +62,21 @@
   }
 
   function isTouchMobile() {
-    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    return /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent || '');
+  }
+
+  // 自动检测手机竖屏（含微信内置浏览器、iPhone Safari、锁定竖屏的安卓机），直接启用 90° 强制全屏横屏渲染！
+  function syncMobileLandscapeMode() {
+    var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+    var vh = global.innerHeight || document.documentElement.clientHeight || 768;
+    var shouldForce = vw <= 760 && vh > vw;
+    var isNativeMobileLand = vh <= 540 && vw > vh;
+    document.documentElement.classList.toggle('force-landscape-html', shouldForce);
+    document.body.classList.toggle('force-landscape', shouldForce);
+    document.body.classList.toggle('mobile-landscape', shouldForce || isNativeMobileLand);
+    setTimeout(function () {
+      if (Sector7.World3D) Sector7.World3D.resize();
+    }, 60);
   }
 
   function tryEnterLandscape() {
@@ -77,9 +91,7 @@
             if (lp && lp.catch) lp.catch(function () {});
           }
         } catch (e) {}
-        setTimeout(function () {
-          if (Sector7.World3D) Sector7.World3D.resize();
-        }, 180);
+        syncMobileLandscapeMode();
       };
       if (p && p.then) {
         p.then(lock).catch(lock);
@@ -91,6 +103,12 @@
 
   function bindGlobalEvents() {
     var dom = Sector7.UI.dom();
+
+    syncMobileLandscapeMode();
+    global.addEventListener('resize', syncMobileLandscapeMode);
+    global.addEventListener('orientationchange', function () {
+      setTimeout(syncMobileLandscapeMode, 140);
+    });
 
     var btnLandscape = document.getElementById('btnEnterLandscape');
     if (btnLandscape) {
@@ -111,7 +129,6 @@
 
     document.getElementById('btnStartGame').addEventListener('click', function () {
       Sector7.Audio.click();
-      if (isTouchMobile()) tryEnterLandscape();
       enterPlayableGame(true);
     });
 
@@ -119,7 +136,6 @@
     if (btnQuick) {
       btnQuick.addEventListener('click', function () {
         Sector7.Audio.click();
-        if (isTouchMobile()) tryEnterLandscape();
         enterPlayableGame(false);
       });
     }
