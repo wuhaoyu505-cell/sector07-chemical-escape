@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>七号化工厂：应急封锁 | 第一人称 3D 化工安全密室逃脱</title>
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/puzzles.css" />
+</head>
+<body>
+  <!-- CRT 扫描线与暗角氛围层（纯装饰，不阻挡点击） -->
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="danger-vignette" id="dangerVignette" aria-hidden="true"></div>
+
+  <!-- 移动端竖屏横屏引导遮罩（横屏全屏畅玩原生感 3D 第一人称） -->
+  <div class="rotate-prompt" id="rotatePrompt" aria-live="polite">
+    <div class="rotate-card">
+      <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+      <div class="rotate-badge">LANDSCAPE MODE // 建议横屏游玩</div>
+      <h2 class="rotate-title">请将手机横屏进入 3D 应急演练</h2>
+      <p class="rotate-desc">
+        横屏将自动切换为<strong>全屏宽视野第一人称 3D 模式</strong>，左手虚拟摇杆移动、右手滑屏环顾与快捷交互，操作更顺手。
+      </p>
+      <div class="rotate-actions">
+        <button class="btn btn-primary" id="btnEnterLandscape">🔄 一键全屏横屏</button>
+        <button class="btn btn-ghost" id="btnDismissRotate">仍以竖屏继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 游戏级实时 3D 背景开场主菜单（Title Screen） -->
+  <section class="overlay-screen title-screen active" id="titleScreen" aria-label="游戏封面">
+    <div class="title-menu-wrap">
+      <div class="title-card title-card-game">
+        <div class="title-badge">K组 · 化工安全工程实践 · SECTOR-07 EMERGENCY PROTOCOL</div>
+        <h1 class="title-main">
+          <span class="title-zh">七号化工厂：应急封锁</span>
+          <span class="title-en">SECTOR-07 : CHEMICAL EMERGENCY PROTOCOL</span>
+        </h1>
+        <p class="title-brief">
+          凌晨 02:11，七号精细化工厂突发<strong>液氯储罐微漏</strong>与 <strong>380V 配电柜电弧起火</strong>，全厂触发二级安全联锁封锁。
+          你将以<strong>第一人称视角</strong>手持战术手电，穿行于 <strong>5 个无缝互联的 3D 化工封锁区域</strong>，严格依现行国家标准完成个体防护、初期灭火、LOTO 隔离、危化品分储、Ex 防爆工具开锁、洗消监测与上风向撤离。
+        </p>
+        <div class="title-features">
+          <div class="feature-chip"><strong>第一人称 3D</strong> · 双持手电与实景漫游</div>
+          <div class="feature-chip"><strong>5</strong> 大无缝互联暗黑工业封锁区</div>
+          <div class="feature-chip"><strong>8</strong> 项实操化工安全机制 + 事故 CG</div>
+          <div class="feature-chip"><strong>现行国标</strong> · GB 15603 / 30871 / 11984</div>
+        </div>
+        <div class="title-actions">
+          <button class="btn btn-primary btn-lg" id="btnStartGame">
+            <span class="btn-dot"></span> 开始应急演练（播放剧情序幕）
+          </button>
+          <button class="btn btn-secondary" id="btnQuickStart">
+            ⚡ 跳过序幕 · 直接进入
+          </button>
+          <button class="btn btn-ghost" id="btnShowGuideFromTitle">
+            操作说明与国标依据
+          </button>
+        </div>
+        <p class="title-footnote">
+          桌面端：WASD 移动 · 拖拽/锁定视角 · 点击物体或按 E 交互 · F 开关手电 ｜ 移动端：推荐横屏全屏 · 左侧摇杆 · 右侧滑屏交互
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 游戏主界面（Game Shell，开场时在底层实时渲染 3D 背景） -->
+  <div class="game-shell title-bg-mode" id="gameShell">
+    <!-- 顶部战术状态栏（Top Tactical HUD） -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <div class="sector-tag" id="roomCode">ROOM 01 / 04</div>
+        <div class="room-title-wrap">
+          <h2 class="room-title" id="roomTitle">中控值班室</h2>
+          <div class="room-nav-pips" id="roomNavPips" aria-label="房间快捷传送进度"></div>
+        </div>
+      </div>
+
+      <!-- 经典生化危机风格心电图监视器（ECG Monitor） -->
+      <div class="ecg-widget fine" id="ecgWidget" title="安全与生理状态监测（操作违规将降低安全值）">
+        <canvas id="ecgCanvas" width="136" height="40" aria-hidden="true"></canvas>
+        <div class="ecg-meta">
+          <span class="ecg-status" id="ecgStatusText">FINE</span>
+          <span class="ecg-value" id="ecgValueText">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="mission-timer" id="missionTimer" title="演练耗时">00:00</div>
+        <div class="ppe-badge" id="ppeBadge" title="当前呼吸防护状态">防护: 未穿戴</div>
+        <div class="hud-btn-group">
+          <button class="hud-btn active-toggle" id="btnFlashlight" title="开关第一人称战术手电筒 (F)">
+            <span class="hud-btn-icon">🔦</span><span class="hud-btn-label">手电</span>
+          </button>
+          <button class="hud-btn active-toggle" id="btnQuality" title="切换超清超采样+实时软阴影 / 均衡性能模式">
+            <span class="hud-btn-icon">✨</span><span class="hud-btn-label" id="qualityLabel">超清</span>
+          </button>
+          <button class="hud-btn desktop-only-btn" id="btnPointerLock" title="切换 FPS 鼠标锁定视角模式（按 Esc 退出）">
+            <span class="hud-btn-icon">🔒</span><span class="hud-btn-label">锁视角</span>
+          </button>
+          <button class="hud-btn" id="btnHint" title="呼叫应急对讲机提示 (H)">
+            <span class="hud-btn-icon">📻</span><span class="hud-btn-label">提示</span>
+          </button>
+          <button class="hud-btn" id="btnFiles" title="查阅已收集现场文档与SDS">
+            <span class="hud-btn-icon">📁</span><span class="hud-btn-label">文档</span>
+            <span class="badge-count" id="filesBadge" hidden>0</span>
+          </button>
+          <button class="hud-btn" id="btnKnowledge" title="查看已解锁国标安全知识卡">
+            <span class="hud-btn-icon">🛡️</span><span class="hud-btn-label">知识</span>
+            <span class="badge-count info" id="knowledgeBadge">0/8</span>
+          </button>
+          <button class="hud-btn active-toggle" id="btnToggleMarkers" title="显示或隐藏 3D 场景浮动目标标记">
+            <span class="hud-btn-icon">🎯</span><span class="hud-btn-label">标记</span>
+          </button>
+          <button class="hud-btn active-toggle" id="btnBgm" title="独立开关阴森背景音乐与呼吸/电流环境音">
+            <span class="hud-btn-icon" id="bgmIcon">🎵</span><span class="hud-btn-label">氛围</span>
+          </button>
+          <button class="hud-btn" id="btnAudio" title="开启或静音全部声音">
+            <span class="hud-btn-icon" id="audioIcon">🔊</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 中央第一人称 3D 视口舞台 -->
+    <main class="stage-area">
+      <div class="active-item-banner" id="activeItemBanner" hidden>
+        <span id="activeItemText">当前手持道具：--（请靠近并点击目标使用）</span>
+        <button class="btn-mini" id="btnCancelActiveItem">取消手持</button>
+      </div>
+
+      <div class="scene-frame" id="sceneFrame">
+        <!-- Three.js WebGL 实时 3D 渲染画布 -->
+        <canvas class="world-canvas" id="worldCanvas"></canvas>
+
+        <!-- 3D 世界坐标投影浮动引导标记层（可点、可一键隐藏） -->
+        <div class="world-markers-layer" id="worldMarkersLayer"></div>
+
+        <!-- 第一人称中心准星与射线交互提示 -->
+        <div class="fps-crosshair" id="fpsCrosshair" aria-hidden="true"></div>
+        <div class="fps-prompt" id="fpsPrompt" hidden></div>
+
+        <!-- 桌面端轻量操作提示条 -->
+        <div class="fps-controls-hint" aria-hidden="true">
+          WASD 移动 · 拖动画面环顾 · 点击物体或按 E 交互 · F 手电筒
+        </div>
+
+        <!-- 移动端/触屏虚拟摇杆与大交互按钮 -->
+        <div class="touch-joystick" id="touchJoystick" aria-label="移动虚拟摇杆">
+          <div class="touch-joy-knob" id="touchJoyKnob"></div>
+        </div>
+        <button class="touch-interact-btn" id="btnTouchInteract" type="button" hidden>⚡ 交互</button>
+
+        <!-- 第一人称 SCBA 防毒面罩穿戴动作与护目镜边缘视界 -->
+        <div class="scba-mask-overlay" id="scbaMaskOverlay" aria-hidden="true">
+          <svg class="scba-visor-svg" viewBox="0 0 1200 675" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="visorShade" cx="50%" cy="48%" r="62%">
+                <stop offset="68%" stop-color="rgba(0,0,0,0)" />
+                <stop offset="92%" stop-color="rgba(8,18,22,0.55)" />
+                <stop offset="100%" stop-color="rgba(4,9,12,0.92)" />
+              </radialGradient>
+            </defs>
+            <rect width="1200" height="675" fill="url(#visorShade)" />
+            <!-- 顶部与底部面罩橡胶框边缘（绝不遮挡视野中央） -->
+            <path d="M 0 0 H 1200 V 42 Q 600 8 0 42 Z" fill="#070d11" opacity="0.88" />
+            <path d="M 0 675 H 1200 V 628 Q 920 658 600 612 Q 280 658 0 628 Z" fill="#070d11" opacity="0.9" />
+            <!-- 中央下方呼气阀轮廓 -->
+            <path d="M 520 675 L 555 622 H 645 L 680 675 Z" fill="#0d171e" stroke="#243a47" stroke-width="2" />
+            <line x1="568" y1="642" x2="632" y2="642" stroke="#1e3340" stroke-width="4" />
+            <line x1="560" y1="654" x2="640" y2="654" stroke="#1e3340" stroke-width="4" />
+          </svg>
+          <div class="scba-hud-stamp">SCBA 正压气密供气中 · 29.0 MPa</div>
+        </div>
+
+        <!-- 电影级 CG 与开场背景视频演绎层（黑边、监控时间戳、跳过按钮、毒雾/电弧/黑屏与字幕） -->
+        <div class="cinematic-layer" id="cinematicLayer" aria-hidden="true">
+          <div class="cine-fx" id="cineFx"></div>
+          <div class="cine-blackout" id="cineBlackout"></div>
+          <div class="cine-bar top"></div>
+          <div class="cine-bar bottom"></div>
+          <div class="cine-rec-hud" id="cineRecHud" hidden>
+            <span class="rec-dot"></span><span id="cineCamText">CAM-05 // 02:11:08</span>
+          </div>
+          <button type="button" class="cine-skip-btn" id="btnSkipIntro" hidden>跳过开场剧情 [SPACE / 点击]</button>
+          <div class="cine-caption" id="cineCaption"></div>
+        </div>
+
+        <!-- 房间传送黑幕过渡 -->
+        <div class="scene-transition" id="sceneTransition" aria-hidden="true"></div>
+      </div>
+
+      <!-- 底部经典字幕/现场记录条 -->
+      <div class="narration-bar" id="narrationBar" role="status" aria-live="polite">
+        <span class="narration-prefix" id="narrationPrefix">[现场勘查]</span>
+        <p class="narration-text" id="narrationText">已进入 3D 封锁中控室。按 WASD 走动、拖拽画面环顾，先查看中央控制台日志与左侧 PPE 装备柜。</p>
+      </div>
+    </main>
+
+    <!-- 底部战术装备箱（Tactical Case Inventory） -->
+    <footer class="tactical-dock">
+      <div class="dock-header">
+        <div class="dock-title">
+          <span class="dock-tag">TACTICAL CASE</span>
+          <span class="dock-sub">应急装备箱（点选道具可「检查」或「使用」）</span>
+        </div>
+        <div class="dock-actions" id="itemActionBar">
+          <span class="selected-item-name" id="selectedItemName">未选中道具</span>
+          <button class="btn btn-sm btn-secondary" id="btnExamineItem" disabled>🔍 检查 (EXAMINE)</button>
+          <button class="btn btn-sm btn-primary" id="btnUseItem" disabled>⚡ 使用 / 装备 (USE)</button>
+        </div>
+      </div>
+      <div class="inventory-grid" id="inventoryGrid" role="listbox" aria-label="道具栏"></div>
+    </footer>
+  </div>
+
+  <!-- 3. 通用交互模态框（谜题面板 / 物品特写检视 / 文档阅读 / 知识库 / 对讲机提示） -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-window" id="modalWindow" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="modal-tag" id="modalTag">SYSTEM</span>
+          <h3 class="modal-title" id="modalTitle">终端面板</h3>
+        </div>
+        <button class="modal-close" id="btnCloseModal" aria-label="关闭窗口">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 4. 安全知识纠错/解锁浮层（克制非血腥反馈卡片） -->
+  <div class="modal-backdrop high-z" id="knowledgeBackdrop" hidden>
+    <div class="knowledge-modal" id="knowledgeModal" role="alertdialog" aria-modal="true">
+      <div class="km-header" id="kmHeader">
+        <span class="km-badge" id="kmBadge">安全规程警报</span>
+        <button class="modal-close" id="btnCloseKnowledge" aria-label="关闭知识卡">✕</button>
+      </div>
+      <div class="km-body" id="kmBody"></div>
+      <div class="km-footer">
+        <button class="btn btn-primary" id="btnAckKnowledge">已知悉该安全规范，继续处置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4B. 错选昏迷 CG 事故复盘与存档点回溯弹窗（零血腥合规） -->
+  <div class="modal-backdrop high-z" id="checkpointBackdrop" hidden>
+    <div class="knowledge-modal is-error checkpoint-modal" id="checkpointModal" role="alertdialog" aria-modal="true">
+      <div class="km-header">
+        <span class="km-badge" id="cpBadge">INCIDENT REPLAY // 生理失能 · 触发演练存档回溯</span>
+      </div>
+      <div class="km-body" id="cpBody"></div>
+      <div class="km-footer">
+        <button class="btn btn-primary btn-lg" id="btnReturnCheckpoint">↺ 回到当前区域存档点，重新选择</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 演练中止（安全值归零，非血腥，支持本室重试） -->
+  <section class="overlay-screen fail-screen" id="failScreen" hidden aria-label="演练中止">
+    <div class="result-card fail-card">
+      <div class="result-badge danger">EMERGENCY HALT // 安全状态降至危险阈值</div>
+      <h2 class="result-title">本次应急处置演练中止</h2>
+      <p class="result-desc" id="failReason">
+        多次违反化工安全操作规程导致暴露风险超限，系统已自动触发保护性演练终止。请结合刚刚解锁的国标安全知识卡片重新尝试。
+      </p>
+      <div class="result-actions">
+        <button class="btn btn-primary btn-lg" id="btnRetryRoom">恢复安全状态，从当前房间重试</button>
+        <button class="btn btn-ghost" id="btnRestartAllFromFail">从头重新开始</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 通关评级结案报告（Resident Evil 经典 S/A/B 结案屏） -->
+  <section class="overlay-screen win-screen" id="winScreen" hidden aria-label="逃生成功结案报告">
+    <div class="result-card win-card" id="winCardBody"></div>
+  </section>
+
+  <!-- 本地化 Three.js 引擎与模块化脚本按序加载（无 ES Module，双击本地 index.html 与线上部署 100% 兼容） -->
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/data/knowledge.js"></script>
+  <script src="js/data/items.js"></script>
+  <script src="js/data/files.js"></script>
+  <script src="js/data/rooms.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/textures3d.js"></script>
+  <script src="js/player3d.js"></script>
+  <script src="js/world3d.js"></script>
+  <script src="js/cinematics.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,950 @@
+/* ==========================================================================
+   puzzles.css — 模态窗、安全知识卡、6大交互谜题控件与环境特效
+   ========================================================================== */
+
+/* 通用模态窗 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(3, 7, 10, 0.82);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.high-z {
+  z-index: 700;
+}
+
+.modal-window,
+.knowledge-modal {
+  width: 100%;
+  max-width: 760px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #111d27, #0a1218);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-deep);
+  overflow: hidden;
+  animation: modalPop 0.18s ease-out;
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header,
+.km-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: rgba(6, 11, 16, 0.85);
+  border-bottom: 1px solid var(--border-steel);
+}
+
+.modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 2px;
+  background: rgba(79, 209, 197, 0.14);
+  color: var(--crt-cyan);
+  border: 1px solid rgba(79, 209, 197, 0.4);
+}
+
+.modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  font-size: 1rem;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.modal-close:hover {
+  color: #fff;
+  border-color: var(--border-bright);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.modal-body,
+.km-body {
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 安全知识卡片弹窗 */
+.knowledge-modal {
+  max-width: 600px;
+  border-top: 3px solid var(--caution-amber);
+}
+
+.knowledge-modal.is-error {
+  border-top-color: var(--danger-red);
+}
+
+.knowledge-modal.is-success {
+  border-top-color: var(--fine-green);
+}
+
+.km-badge {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--caution-amber);
+}
+
+.knowledge-modal.is-error .km-badge { color: #ff8c8c; }
+.knowledge-modal.is-success .km-badge { color: var(--fine-green); }
+
+.km-rule-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.km-penalty {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: rgba(224, 59, 59, 0.14);
+  border: 1px solid rgba(224, 59, 59, 0.45);
+  color: #ffb8b8;
+  font-size: 0.88rem;
+}
+
+.km-explain {
+  font-size: 0.93rem;
+  color: #d3e3ec;
+  line-height: 1.7;
+}
+
+.km-standard {
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: rgba(79, 209, 197, 0.08);
+  border-left: 3px solid var(--crt-cyan);
+  font-size: 0.84rem;
+  color: #b9e8e4;
+}
+
+.km-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-steel);
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(6, 11, 16, 0.6);
+}
+
+/* 通用卡片网格（用于装备柜、灭火器架、路线选择） */
+.puzzle-intro {
+  font-size: 0.9rem;
+  color: #bdd1dd;
+  background: rgba(7, 13, 18, 0.72);
+  border: 1px solid var(--border-steel);
+  padding: 10px 13px;
+  border-radius: 4px;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.device-card {
+  background: #0a1218;
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+
+.device-card:hover {
+  border-color: var(--crt-cyan);
+}
+
+.device-card.highlight-ok {
+  border-color: var(--fine-green);
+  background: rgba(46, 229, 157, 0.06);
+}
+
+.device-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.device-emoji {
+  font-size: 1.6rem;
+}
+
+.device-name {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #eef7fb;
+}
+
+.device-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.device-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* EXAMINE 特写检视框 */
+.examine-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 40%, #152633, #070d12 75%);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 18px;
+}
+
+.examine-svg-wrap {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  justify-content: center;
+}
+
+.examine-svg-wrap svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+}
+
+.examine-specs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.spec-box {
+  background: rgba(6, 11, 16, 0.85);
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.spec-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+}
+
+.spec-val {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.spec-val.ok { color: var(--fine-green); }
+.spec-val.warn { color: var(--caution-amber); }
+.spec-val.bad { color: #ff7b7b; }
+
+/* 谜题1B：GHS 象形图核验面板 */
+.ghs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ghs-btn {
+  background: #0a1218;
+  border: 1px solid var(--border-steel);
+  border-radius: 6px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.16s ease;
+}
+
+.ghs-btn:hover {
+  border-color: var(--crt-cyan);
+}
+
+.ghs-btn.selected {
+  border-color: var(--caution-amber);
+  background: rgba(245, 166, 35, 0.14);
+  box-shadow: 0 0 14px rgba(245, 166, 35, 0.22);
+}
+
+.ghs-diamond {
+  width: 54px;
+  height: 54px;
+}
+
+.ghs-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* 谜题3：LOTO 六步工业控制台 */
+.loto-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loto-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tele-box {
+  background: #050a0e;
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 8px 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.tele-box .k {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  display: block;
+}
+
+.tele-box .v {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--caution-amber);
+}
+
+.tele-box .v.safe { color: var(--fine-green); }
+.tele-box .v.hot { color: var(--danger-red); }
+
+.loto-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.loto-switch {
+  text-align: left;
+  background: linear-gradient(180deg, #13202a, #0b1319);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: all 0.16s ease;
+}
+
+.loto-switch:hover:not(:disabled) {
+  border-color: var(--crt-cyan);
+  transform: translateY(-1px);
+}
+
+.loto-switch.done {
+  border-color: var(--fine-green);
+  background: rgba(46, 229, 157, 0.1);
+}
+
+.loto-switch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.loto-led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3b4f5e;
+}
+
+.loto-switch.done .loto-led {
+  background: var(--fine-green);
+  box-shadow: 0 0 10px var(--fine-green);
+}
+
+/* 谜题4：应急洗眼冲洗进度条 */
+.flush-meter-wrap {
+  background: #060c10;
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flush-bar-track {
+  height: 18px;
+  background: #0e1a22;
+  border-radius: 99px;
+  overflow: hidden;
+  border: 1px solid var(--border-steel);
+}
+
+.flush-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #0ea5e9, #2ee59d);
+  transition: width 0.12s linear;
+}
+
+/* 谜题5：四合一气体检测仪显示屏 */
+.gas-meter-screen {
+  background: #040d0a;
+  border: 2px solid #23493c;
+  border-radius: 8px;
+  padding: 16px;
+  font-family: var(--font-mono);
+  box-shadow: inset 0 0 28px rgba(46, 229, 157, 0.12);
+}
+
+.gas-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.gas-cell {
+  background: rgba(12, 26, 22, 0.9);
+  border: 1px solid rgba(79, 209, 197, 0.3);
+  border-radius: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+.gas-cell .g-name {
+  font-size: 0.78rem;
+  color: #88b5a8;
+  display: block;
+}
+
+.gas-cell .g-num {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin: 4px 0;
+  display: block;
+}
+
+.gas-cell .g-num.alarm { color: #ff6b6b; }
+.gas-cell .g-num.ok { color: var(--fine-green); }
+
+.gas-cell .g-std {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+/* 文档系统（FILES Reader） */
+.files-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 14px;
+  min-height: 300px;
+}
+
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-right: 1px solid var(--border-steel);
+  padding-right: 12px;
+}
+
+.file-tab {
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 4px;
+  background: #0a1218;
+  border: 1px solid var(--border-steel);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.file-tab.active {
+  border-color: var(--crt-cyan);
+  background: rgba(79, 209, 197, 0.12);
+  color: #fff;
+}
+
+.file-doc {
+  background: #070d12;
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 16px;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: #d6e4ec;
+}
+
+.file-doc h4 {
+  color: var(--caution-amber);
+  font-family: var(--font-mono);
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--border-steel);
+  padding-bottom: 6px;
+}
+
+.file-doc .doc-highlight {
+  background: rgba(245, 166, 35, 0.14);
+  border-left: 3px solid var(--caution-amber);
+  padding: 8px 10px;
+  margin: 10px 0;
+  color: #ffebc2;
+}
+
+/* 知识库总览列表 */
+.kb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kb-card {
+  background: #091117;
+  border: 1px solid var(--border-steel);
+  border-left: 3px solid var(--fine-green);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.kb-card.locked {
+  border-left-color: var(--text-dim);
+  opacity: 0.6;
+}
+
+.kb-card h4 {
+  font-size: 0.94rem;
+  margin-bottom: 4px;
+}
+
+.kb-card p {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.kb-std-tag {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--crt-cyan);
+}
+
+/* 通关评级页面 */
+.rank-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  background: rgba(7, 13, 18, 0.85);
+  border: 1px solid var(--fine-green);
+  border-radius: 6px;
+  margin: 16px 0;
+}
+
+.rank-letter {
+  font-family: var(--font-mono);
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--fine-green);
+  text-shadow: 0 0 24px var(--fine-glow);
+  min-width: 72px;
+  text-align: center;
+}
+
+.rank-letter.rank-A { color: var(--crt-cyan); }
+.rank-letter.rank-B { color: var(--caution-amber); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stat-tile {
+  background: #081016;
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+.stat-tile .num {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.stat-tile .lbl {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* 场景动态环境特效 */
+.fx-fire-glow {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 138, 38, 0.42), rgba(255, 80, 20, 0.14) 55%, transparent 75%);
+  animation: fireFlicker 0.9s infinite alternate;
+}
+
+@keyframes fireFlicker {
+  from { transform: scale(0.95); opacity: 0.72; }
+  to { transform: scale(1.08); opacity: 1; }
+}
+
+.fx-gas-mist {
+  position: absolute;
+  background: radial-gradient(ellipse at 70% 70%, rgba(163, 214, 92, 0.28), rgba(140, 195, 75, 0.12) 55%, transparent 80%);
+  animation: gasDrift 5s ease-in-out infinite alternate;
+}
+
+@keyframes gasDrift {
+  from { transform: translateX(-2%); opacity: 0.75; }
+  to { transform: translateX(3%); opacity: 0.95; }
+}
+
+.fx-beacon {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 59, 59, 0.85), transparent 70%);
+  animation: beaconBlink 1.3s infinite;
+}
+
+.fx-beacon.green {
+  background: radial-gradient(circle, rgba(46, 229, 157, 0.85), transparent 70%);
+}
+
+@keyframes beaconBlink {
+  0%, 100% { opacity: 0.95; transform: scale(1.1); }
+  50% { opacity: 0.25; transform: scale(0.8); }
+}
+
+/* 应急报警勾选表（房间4最后一步） */
+.report-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #0a1218;
+  border: 1px solid var(--border-steel);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+
+.report-check-item:hover {
+  border-color: var(--crt-cyan);
+}
+
+.report-check-item input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--fine-green);
+}
+
+@media (max-width: 720px) {
+  .files-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .files-list {
+    border-right: none;
+    border-bottom: 1px solid var(--border-steel);
+    padding-right: 0;
+    padding-bottom: 10px;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .file-tab {
+    white-space: nowrap;
+  }
+
+  .ghs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .gas-grid,
+  .loto-telemetry,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   第一人称 SCBA 防毒面罩穿戴动作层 + 事故昏迷 CG 电影级演出层（零血腥合规）
+   ========================================================================== */
+.scba-mask-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-100%) scale(1.18);
+  transition: opacity 0.45s ease;
+}
+
+.scba-mask-overlay.donning {
+  opacity: 1;
+  animation: maskPullDown 1.15s cubic-bezier(0.22, 0.85, 0.25, 1) forwards;
+}
+
+.scba-mask-overlay.equipped {
+  opacity: 0.82;
+  transform: translateY(0) scale(1);
+}
+
+@keyframes maskPullDown {
+  0%   { opacity: 0; transform: translateY(-85%) scale(1.25); }
+  45%  { opacity: 1; transform: translateY(4%) scale(0.97); }
+  75%  { opacity: 0.95; transform: translateY(-2%) scale(1.01); }
+  100% { opacity: 0.82; transform: translateY(0) scale(1); }
+}
+
+.scba-visor-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scba-hud-stamp {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: rgba(46, 229, 157, 0.78);
+  text-shadow: 0 0 8px rgba(46, 229, 157, 0.4);
+  white-space: nowrap;
+}
+
+/* 电影级 CG 演出层 */
+.cinematic-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cine-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #020406;
+  transition: height 0.35s ease;
+  z-index: 3;
+}
+
+.cine-bar.top { top: 0; }
+.cine-bar.bottom { bottom: 0; }
+
+.cinematic-layer.active .cine-bar {
+  height: 11%;
+}
+
+.cine-fx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  z-index: 1;
+}
+
+.cine-fx.toxic {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(154, 208, 66, 0.14) 22%, rgba(112, 168, 38, 0.55) 75%, rgba(28, 48, 12, 0.92) 100%);
+  backdrop-filter: blur(2.5px);
+}
+
+.cine-fx.electric {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(190, 240, 255, 0.75) 0%, rgba(56, 178, 255, 0.45) 45%, rgba(6, 16, 36, 0.88) 100%);
+  animation: electricArcFlash 0.22s infinite alternate;
+}
+
+@keyframes electricArcFlash {
+  from { opacity: 0.95; }
+  to   { opacity: 0.35; }
+}
+
+.cine-fx.hypoxia {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(12, 22, 28, 0.12) 15%, rgba(10, 20, 26, 0.78) 65%, rgba(2, 6, 9, 0.96) 100%);
+  backdrop-filter: blur(3px);
+}
+
+.cine-fx.water-rinse {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(79, 209, 197, 0.08) 35%, rgba(14, 165, 233, 0.26) 95%);
+}
+
+.cine-blackout {
+  position: absolute;
+  inset: 0;
+  background: #020406;
+  opacity: 0;
+  transition: opacity 0.75s ease;
+  z-index: 2;
+}
+
+.cine-blackout.on {
+  opacity: 1;
+}
+
+.cine-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  max-width: 86%;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: rgba(4, 9, 13, 0.88);
+  border: 1px solid rgba(245, 166, 35, 0.55);
+  color: #f4f8fb;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+}
+
+.cine-caption.show {
+  opacity: 1;
+}
+
+/* 开场 3D 背景视频监控时间戳与跳过按钮 */
+.cine-rec-hud {
+  position: absolute;
+  left: 24px;
+  top: calc(11% + 14px);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 3px;
+  background: rgba(5, 10, 14, 0.78);
+  border: 1px solid rgba(224, 59, 59, 0.55);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f4f9fc;
+  letter-spacing: 0.08em;
+}
+
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e03b3b;
+  box-shadow: 0 0 10px #e03b3b;
+  animation: pulseDot 1s infinite;
+}
+
+.cine-skip-btn {
+  position: absolute;
+  right: 24px;
+  top: calc(11% + 14px);
+  z-index: 6;
+  pointer-events: auto;
+  padding: 7px 14px;
+  border-radius: 4px;
+  background: rgba(8, 15, 21, 0.86);
+  border: 1px solid rgba(132, 180, 198, 0.55);
+  color: #e6f3f8;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.cine-skip-btn:hover {
+  border-color: var(--fine-green);
+  background: rgba(16, 46, 36, 0.92);
+  color: #fff;
+}
+
+.checkpoint-modal {
+  border-top-color: var(--danger-red);
+}
+
+.cp-incident-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: rgba(224, 59, 59, 0.18);
+  border: 1px solid rgba(224, 59, 59, 0.5);
+  color: #ffb0b0;
+  margin-bottom: 6px;
+}
+
