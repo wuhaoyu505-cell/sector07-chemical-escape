@@ -3,7 +3,8 @@
 > **K 组 · 《安全主题网页小游戏开发》实践作品**  
 > **安全领域**：化工安全（危化品泄漏处置、个体防护、E 类带电灭火、LOTO 能量隔离、危化品配伍分储、Ex 防爆工具、受限空间检测、应急洗消与风向撤离）  
 > **游戏玩法**：**第一人称 3D 化工厂密室逃脱**（Three.js 实时 WebGL 漫游 + 开场 3D 剧情视频演绎 + 第一人称双持手电/工具实操 + 非血腥事故 CG 回溯）  
-> **在线访问 URL**：`[部署完成后在此填入你的 GitHub Pages / Netlify / Vercel 公网链接]`
+> **在线访问 URL**：https://wuhaoyu505-cell.github.io/sector07-chemical-escape/  
+> **GitHub 源码仓库**：https://github.com/wuhaoyu505-cell/sector07-chemical-escape
 
 ---
 

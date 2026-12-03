@@ -13,6 +13,22 @@
   <div class="crt-scanlines" aria-hidden="true"></div>
   <div class="danger-vignette" id="dangerVignette" aria-hidden="true"></div>
 
+  <!-- 移动端竖屏横屏引导遮罩（横屏全屏畅玩原生感 3D 第一人称） -->
+  <div class="rotate-prompt" id="rotatePrompt" aria-live="polite">
+    <div class="rotate-card">
+      <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+      <div class="rotate-badge">LANDSCAPE MODE // 建议横屏游玩</div>
+      <h2 class="rotate-title">请将手机横屏进入 3D 应急演练</h2>
+      <p class="rotate-desc">
+        横屏将自动切换为<strong>全屏宽视野第一人称 3D 模式</strong>，左手虚拟摇杆移动、右手滑屏环顾与快捷交互，操作更顺手。
+      </p>
+      <div class="rotate-actions">
+        <button class="btn btn-primary" id="btnEnterLandscape">🔄 一键全屏横屏</button>
+        <button class="btn btn-ghost" id="btnDismissRotate">仍以竖屏继续</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 1. 游戏级实时 3D 背景开场主菜单（Title Screen） -->
   <section class="overlay-screen title-screen active" id="titleScreen" aria-label="游戏封面">
     <div class="title-menu-wrap">
@@ -44,7 +60,7 @@
           </button>
         </div>
         <p class="title-footnote">
-          桌面端：WASD 移动 · 拖拽/锁定视角 · 点击物体或按 E 交互 · F 开关手电 ｜ 移动端：虚拟摇杆 · 滑屏环顾 · 触屏交互
+          桌面端：WASD 移动 · 拖拽/锁定视角 · 点击物体或按 E 交互 · F 开关手电 ｜ 移动端：推荐横屏全屏 · 左侧摇杆 · 右侧滑屏交互
         </p>
       </div>
     </div>

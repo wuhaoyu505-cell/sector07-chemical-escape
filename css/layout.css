@@ -860,6 +860,18 @@
     justify-content: space-between;
   }
 
+  .hud-btn-group {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .hud-btn {
+    padding: 5px 7px;
+    font-size: 0.78rem;
+  }
+
   .hud-btn-label,
   .desktop-only-btn,
   .fps-controls-hint {
@@ -924,5 +936,409 @@
 
   .title-features {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   移动端竖屏引导横屏遮罩（默认隐藏，仅在手机竖屏且未手动关闭时显示）
+   ========================================================================== */
+.rotate-prompt {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 35%, rgba(16, 36, 46, 0.94), rgba(4, 8, 12, 0.98) 72%);
+  backdrop-filter: blur(8px);
+}
+
+.rotate-card {
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(16, 27, 36, 0.96), rgba(8, 14, 20, 0.98));
+  border: 1px solid var(--border-bright);
+  border-top: 3px solid var(--crt-cyan);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-deep);
+}
+
+.rotate-phone-icon {
+  font-size: 2.6rem;
+  display: inline-block;
+  margin-bottom: 10px;
+  animation: rotatePhoneHint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhoneHint {
+  0%, 15% { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--crt-cyan);
+  margin-bottom: 8px;
+}
+
+.rotate-title {
+  font-size: 1.12rem;
+  color: #f0f8fc;
+  margin-bottom: 10px;
+}
+
+.rotate-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.rotate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  body:not(.allow-portrait) .rotate-prompt {
+    display: flex;
+  }
+}
+
+/* ==========================================================================
+   手机横屏原生全屏第一人称 3D 布局（如 844×390 / 915×412 / 667×375）
+   ========================================================================== */
+@media (max-height: 540px) and (orientation: landscape) {
+  body {
+    overflow: hidden;
+  }
+
+  .game-shell {
+    max-width: none;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 3D 视口全屏铺满横屏屏幕 */
+  .stage-area {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 1;
+  }
+
+  .scene-frame {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    min-height: 0;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 0;
+  }
+
+  /* 顶部悬浮超紧凑单行战术 HUD */
+  .hud-top {
+    position: fixed;
+    top: max(4px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 40;
+    padding: 4px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    background: rgba(7, 13, 18, 0.72);
+    backdrop-filter: blur(6px);
+    border-color: rgba(132, 180, 198, 0.28);
+  }
+
+  .hud-left {
+    width: auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .sector-tag {
+    display: none;
+  }
+
+  .room-title-wrap {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .room-title {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .room-nav-pips {
+    gap: 3px;
+  }
+
+  .room-pip {
+    font-size: 0.62rem;
+    padding: 1px 5px;
+  }
+
+  .ecg-widget {
+    flex: 0 0 auto;
+    padding: 2px 6px;
+    gap: 5px;
+  }
+
+  #ecgCanvas {
+    width: 54px;
+    height: 22px;
+    max-width: 54px;
+  }
+
+  .ecg-meta {
+    min-width: 44px;
+  }
+
+  .ecg-status {
+    font-size: 0.64rem;
+  }
+
+  .ecg-value {
+    font-size: 0.62rem;
+  }
+
+  .hud-right {
+    width: auto;
+    gap: 5px;
+    flex-wrap: nowrap;
+    margin-left: auto;
+  }
+
+  .mission-timer {
+    font-size: 0.7rem;
+    padding: 3px 6px;
+  }
+
+  .ppe-badge {
+    font-size: 0.66rem;
+    padding: 3px 6px;
+  }
+
+  .hud-btn-group {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .hud-btn {
+    padding: 3px 6px;
+    font-size: 0.76rem;
+  }
+
+  .hud-btn-label,
+  .desktop-only-btn,
+  .fps-controls-hint {
+    display: none;
+  }
+
+  /* 悬浮状态提示条（轻量化不遮挡视野，长句自动换行不截断） */
+  .narration-bar {
+    position: fixed;
+    top: calc(max(4px, env(safe-area-inset-top)) + 44px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: 76vw;
+    z-index: 35;
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    background: rgba(6, 11, 16, 0.74);
+    backdrop-filter: blur(4px);
+    border-radius: 8px;
+    white-space: normal;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .active-item-banner {
+    position: fixed;
+    top: calc(max(4px, env(safe-area-inset-top)) + 68px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 38;
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  /* 底部居中悬浮装备快捷栏（为左下摇杆与右下交互键留出完整拇指操作区） */
+  .tactical-dock {
+    position: fixed;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: 58vw;
+    z-index: 45;
+    padding: 4px 6px;
+    gap: 4px;
+    background: rgba(7, 13, 18, 0.76);
+    backdrop-filter: blur(6px);
+    border-color: rgba(132, 180, 198, 0.28);
+  }
+
+  .dock-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 2px;
+  }
+
+  .dock-title,
+  .dock-sub {
+    display: none;
+  }
+
+  .dock-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .selected-item-name {
+    font-size: 0.68rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+  }
+
+  .dock-actions .btn {
+    padding: 2px 8px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .inventory-grid {
+    grid-template-columns: repeat(8, minmax(34px, 42px));
+    gap: 4px;
+  }
+
+  .inv-slot {
+    min-height: 38px;
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .inv-icon {
+    font-size: 0.96rem;
+  }
+
+  .inv-name {
+    font-size: 0.54rem;
+    -webkit-line-clamp: 1;
+  }
+
+  /* 左侧虚拟摇杆 + 右侧交互按钮始终清晰可达 */
+  .touch-joystick {
+    display: flex;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 92px;
+    height: 92px;
+    z-index: 50;
+  }
+
+  .touch-interact-btn {
+    display: block;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    padding: 9px 14px;
+    font-size: 0.8rem;
+    z-index: 50;
+  }
+
+  .world-marker-pin {
+    font-size: 0.64rem;
+    padding: 2px 6px;
+  }
+
+  /* 横屏封面菜单与弹窗紧凑适配（避免纵向溢出） */
+  .overlay-screen.title-screen {
+    padding: 12px max(18px, env(safe-area-inset-left));
+    align-items: center;
+  }
+
+  .title-card-game {
+    padding: 14px 18px;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+
+  .title-badge {
+    font-size: 0.66rem;
+    margin-bottom: 6px;
+    padding: 2px 8px;
+  }
+
+  .title-main {
+    margin-bottom: 8px;
+    gap: 2px;
+  }
+
+  .title-zh {
+    font-size: 1.45rem;
+  }
+
+  .title-en {
+    font-size: 0.72rem;
+  }
+
+  .title-brief {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+
+  .title-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .feature-chip {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  .title-actions {
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .title-actions .btn {
+    padding: 7px 12px;
+    font-size: 0.8rem;
+  }
+
+  .title-footnote {
+    font-size: 0.68rem;
   }
 }

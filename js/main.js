@@ -61,11 +61,57 @@
     }
   }
 
+  function isTouchMobile() {
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  }
+
+  function tryEnterLandscape() {
+    try {
+      var el = document.documentElement;
+      var req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      var p = req ? req.call(el) : null;
+      var lock = function () {
+        try {
+          if (global.screen && global.screen.orientation && global.screen.orientation.lock) {
+            var lp = global.screen.orientation.lock('landscape');
+            if (lp && lp.catch) lp.catch(function () {});
+          }
+        } catch (e) {}
+        setTimeout(function () {
+          if (Sector7.World3D) Sector7.World3D.resize();
+        }, 180);
+      };
+      if (p && p.then) {
+        p.then(lock).catch(lock);
+      } else {
+        lock();
+      }
+    } catch (e) {}
+  }
+
   function bindGlobalEvents() {
     var dom = Sector7.UI.dom();
 
+    var btnLandscape = document.getElementById('btnEnterLandscape');
+    if (btnLandscape) {
+      btnLandscape.addEventListener('click', function () {
+        tryEnterLandscape();
+        document.body.classList.add('allow-portrait');
+      });
+    }
+    var btnDismissRotate = document.getElementById('btnDismissRotate');
+    if (btnDismissRotate) {
+      btnDismissRotate.addEventListener('click', function () {
+        document.body.classList.add('allow-portrait');
+        setTimeout(function () {
+          if (Sector7.World3D) Sector7.World3D.resize();
+        }, 60);
+      });
+    }
+
     document.getElementById('btnStartGame').addEventListener('click', function () {
       Sector7.Audio.click();
+      if (isTouchMobile()) tryEnterLandscape();
       enterPlayableGame(true);
     });
 
@@ -73,6 +119,7 @@
     if (btnQuick) {
       btnQuick.addEventListener('click', function () {
         Sector7.Audio.click();
+        if (isTouchMobile()) tryEnterLandscape();
         enterPlayableGame(false);
       });
     }

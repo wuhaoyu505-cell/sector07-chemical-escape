@@ -2398,6 +2398,9 @@
     Sector7.Player3D.init(canvas, camera);
     applyQualityMode();
     global.addEventListener('resize', resize);
+    global.addEventListener('orientationchange', function () {
+      setTimeout(resize, 160);
+    });
 
     lastTime = performance.now();
     rafId = requestAnimationFrame(animate);
