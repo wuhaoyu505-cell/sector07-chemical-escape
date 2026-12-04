@@ -83,18 +83,19 @@
         </div>
       </div>
 
-      <!-- 开屏公开排行榜（所有人可直接查看通关等级与用时） -->
+      <!-- 开屏公开排行榜（PC/手机/微信双端实时云端自动互通，无需手动导入） -->
       <aside class="title-leaderboard-card" id="titleLeaderboardCard" aria-label="应急演练排行榜">
         <div class="lb-card-head">
           <div>
-            <div class="lb-badge">LEADERBOARD // 演练光荣榜</div>
+            <div class="lb-badge" id="lbSyncBadge">CLOUD SYNC // 双端实时互通榜单</div>
             <h2 class="lb-title">🏆 通关等级与用时排行</h2>
           </div>
           <span class="lb-count-pill">共 <strong id="lbTotalCount">3</strong> 条</span>
         </div>
         <div class="lb-card-body" id="titleLeaderboardBody"></div>
         <div class="lb-card-foot">
-          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenFullLeaderboard">📋 完整榜单 / 分享与汇入成绩</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshLeaderboard">🔄 刷新云端榜单</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenFullLeaderboard">📋 完整榜单</button>
         </div>
       </aside>
     </div>
@@ -226,10 +227,14 @@
         <div class="scene-transition" id="sceneTransition" aria-hidden="true"></div>
       </div>
 
-      <!-- 移动端左侧悬浮可收起小提示开关（不挡主视野，需要看时点击弹出） -->
+      <!-- 移动端左侧悬浮可收起小提示 & 装备箱开关（默认收起，释放全部下方 3D 视野！） -->
       <button class="mobile-hint-toggle" id="btnMobileHintDrawer" type="button" title="展开或收起现场提示窗口">
         <span class="mht-dot" id="mobileHintDot" hidden></span>
         <span>📋 提示</span>
+      </button>
+      <button class="mobile-bag-toggle" id="btnMobileBagDrawer" type="button" title="展开或收起随身应急装备箱">
+        <span>🎒 装备</span>
+        <span class="mbt-count" id="mobileBagCount">0</span>
       </button>
 
       <!-- 底部经典字幕/现场记录条（移动端折叠为左侧半透明弹出小窗） -->
@@ -251,6 +256,7 @@
           <span class="selected-item-name" id="selectedItemName">未选中道具</span>
           <button class="btn btn-sm btn-secondary" id="btnExamineItem" disabled>🔍 检查 (EXAMINE)</button>
           <button class="btn btn-sm btn-primary" id="btnUseItem" disabled>⚡ 使用 / 装备 (USE)</button>
+          <button class="btn btn-sm btn-ghost mobile-bag-close" id="btnCloseMobileBag" type="button">✕ 收起</button>
         </div>
       </div>
       <div class="inventory-grid" id="inventoryGrid" role="listbox" aria-label="道具栏"></div>

@@ -89,34 +89,47 @@
   }
 
   function makePbrMat(setObj, opts) {
-    return new THREE.MeshStandardMaterial({
+    var o = opts || {};
+    var cfg = {
       map: setObj.map,
-      bumpMap: setObj.bumpMap,
-      bumpScale: (opts && opts.bumpScale) || 0.035,
-      roughnessMap: setObj.roughnessMap,
-      roughness: (opts && opts.roughness) || 0.9,
-      metalness: (opts && opts.metalness) || 0.12
-    });
+      roughnessMap: setObj.roughnessMap || null,
+      roughness: typeof o.roughness === 'number' ? o.roughness : 0.88,
+      metalness: typeof o.metalness === 'number' ? o.metalness : 0.14,
+      envMapIntensity: typeof o.envMapIntensity === 'number' ? o.envMapIntensity : 1.15
+    };
+    if (setObj.normalMap) {
+      var ns = typeof o.normalScale === 'number' ? o.normalScale : 1.15;
+      cfg.normalMap = setObj.normalMap;
+      cfg.normalScale = new THREE.Vector2(ns, ns);
+    } else if (setObj.bumpMap) {
+      cfg.bumpMap = setObj.bumpMap;
+      cfg.bumpScale = o.bumpScale || 0.035;
+    }
+    return new THREE.MeshStandardMaterial(cfg);
   }
 
-  // 生成程序化工业环境反射贴图（PMREM IBL），大幅提升金属/反应釜/水洼物理质感！
+  // 生成高对比度程序化 HDR 感工业环境反射贴图（PMREM IBL），赋予不锈钢反应釜、烤漆钢板与潮湿格栅 3A 物理高光反射！
   function buildIndustrialEnvMap(webglRenderer) {
     try {
       var pmrem = new THREE.PMREMGenerator(webglRenderer);
       pmrem.compileEquirectangularShader();
       var envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x060d13);
+      envScene.background = new THREE.Color(0x071018);
 
-      // 模拟顶部冷白灯带、暗青墙面与微弱琥珀色反光点
-      var stripMat = new THREE.MeshBasicMaterial({ color: 0x9cd6e8 });
-      var amberMat = new THREE.MeshBasicMaterial({ color: 0xd98a2b });
+      // 顶部冷白高光灯带、暖橙火光侧反射、深蓝冷阴影与暗红警示反光面
+      var stripMat = new THREE.MeshBasicMaterial({ color: 0xc2eeff });
+      var coolMat = new THREE.MeshBasicMaterial({ color: 0x3b6c85 });
+      var amberMat = new THREE.MeshBasicMaterial({ color: 0xffa638 });
+      var redAccent = new THREE.MeshBasicMaterial({ color: 0xc92a2a });
       var greenMat = new THREE.MeshBasicMaterial({ color: 0x26b882 });
-      envScene.add(makeBox(12, 0.3, 1.4, stripMat, 0, 6, -3));
-      envScene.add(makeBox(12, 0.3, 1.4, stripMat, 0, 6, 3));
-      envScene.add(makeBox(1.2, 1.2, 1.2, amberMat, -6, 2, 0));
-      envScene.add(makeBox(1.0, 1.0, 1.0, greenMat, 6, 2, -2));
+      envScene.add(makeBox(14, 0.35, 1.5, stripMat, 0, 6.2, -3.2));
+      envScene.add(makeBox(14, 0.35, 1.5, stripMat, 0, 6.2, 3.2));
+      envScene.add(makeBox(12, 2.2, 0.4, coolMat, 0, 2.8, -7.2));
+      envScene.add(makeBox(1.8, 2.0, 1.8, amberMat, -6.5, 2.2, -1.0));
+      envScene.add(makeBox(1.2, 1.2, 1.2, redAccent, 6.2, 4.5, -2.5));
+      envScene.add(makeBox(1.2, 1.4, 1.2, greenMat, 6.4, 1.8, 2.0));
 
-      var rt = pmrem.fromScene(envScene, 0.04);
+      var rt = pmrem.fromScene(envScene, 0.035);
       pmrem.dispose();
       return rt.texture;
     } catch (e) {
@@ -124,14 +137,15 @@
     }
   }
 
-  // 工业钢结构立柱 + 横梁 + 踢脚线 + 国标着色工艺管道（红消防喷淋/黄燃气/绿给水）+ 法兰环
+  // 工业钢结构立柱 + 横梁 + 踢脚线 + 国标着色工艺管道（全套 3A 锈蚀铆钉 PBR 纹理）
   function addIndustrialFraming(xHalf, zStart, zEnd, height, stepZ) {
-    var beamMat = new THREE.MeshStandardMaterial({ color: 0x1a242c, metalness: 0.78, roughness: 0.38 });
-    var skirtMat = new THREE.MeshStandardMaterial({ color: 0x0f161b, roughness: 0.85, metalness: 0.2 });
-    var firePipeMat = new THREE.MeshStandardMaterial({ color: 0x5c1c1c, metalness: 0.42, roughness: 0.62 });
-    var gasPipeMat = new THREE.MeshStandardMaterial({ color: 0xb88b12, metalness: 0.55, roughness: 0.36 });
-    var waterPipeMat = new THREE.MeshStandardMaterial({ color: 0x1e6b48, metalness: 0.55, roughness: 0.36 });
-    var flangeMat = new THREE.MeshStandardMaterial({ color: 0x2a3942, metalness: 0.85, roughness: 0.3 });
+    var T = Sector7.Textures3D;
+    var beamMat = makePbrMat(T.rustedBeamSet(1, 2), { metalness: 0.72, roughness: 0.62, normalScale: 1.25, envMapIntensity: 1.35 });
+    var skirtMat = makePbrMat(T.rustedBeamSet(4, 1), { metalness: 0.45, roughness: 0.78, normalScale: 1.0 });
+    var firePipeMat = new THREE.MeshStandardMaterial({ color: 0x5c1c1c, metalness: 0.48, roughness: 0.54 });
+    var gasPipeMat = new THREE.MeshStandardMaterial({ color: 0xb88b12, metalness: 0.58, roughness: 0.36 });
+    var waterPipeMat = new THREE.MeshStandardMaterial({ color: 0x1e6b48, metalness: 0.58, roughness: 0.36 });
+    var flangeMat = makePbrMat(T.rustedBeamSet(1, 1), { metalness: 0.85, roughness: 0.38, normalScale: 1.1 });
 
     var len = Math.abs(zStart - zEnd);
     var midZ = (zStart + zEnd) / 2;
@@ -212,10 +226,23 @@
     var tube = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.04, 0.14), tubeMat);
     tube.position.set(x, y - 0.05, z);
     scene.add(tube);
-    var baseInt = (intensity || 0.24) * 0.65; // 进一步压暗基础照明营造阴森压抑感
-    var light = new THREE.PointLight(colorHex || 0x8cc7d9, baseInt, distance || 7.2, 2.0);
+    var baseInt = (intensity || 0.24) * 0.72; // 压暗基础照明同时保留清晰冷光反射层次
+    var light = new THREE.PointLight(colorHex || 0x8cc7d9, baseInt, distance || 7.6, 1.9);
     light.position.set(x, y - 0.32, z);
     scene.add(light);
+
+    // 柔和雾化体积光晕（模拟潮湿化工车间空气中灯管散射丁达尔氛围，绝无生硬几何边）
+    var hazeSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: Sector7.Textures3D.lightBeamHaze(),
+      color: baseCol,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    hazeSprite.position.set(x, y - 0.52, z);
+    hazeSprite.scale.set(2.4, 1.45, 1);
+    scene.add(hazeSprite);
 
     if (shouldFlicker !== false) {
       dyn.flickerLights.push({
@@ -351,7 +378,8 @@
       scene.add(makeBox(doorHalf * 2, topH, 0.42, wallMat, 0, doorH + topH / 2, zPos, false, true));
     }
 
-    var frameMat = new THREE.MeshStandardMaterial({ map: hazardMat, roughness: 0.55, metalness: 0.25 });
+    var T = Sector7.Textures3D;
+    var frameMat = makePbrMat(T.hazardStripeSet(3, 1), { roughness: 0.62, metalness: 0.28, normalScale: 1.0 });
     scene.add(makeBox(0.2, doorH, 0.5, frameMat, -doorHalf, doorH / 2, zPos, true, true));
     scene.add(makeBox(0.2, doorH, 0.5, frameMat, doorHalf, doorH / 2, zPos, true, true));
     scene.add(makeBox(doorHalf * 2 + 0.4, 0.2, 0.5, frameMat, 0, doorH + 0.1, zPos, true, true));
@@ -361,20 +389,14 @@
     scene.add(exitBox);
     var exitFace = new THREE.Mesh(
       new THREE.PlaneGeometry(0.98, 0.28),
-      new THREE.MeshBasicMaterial({ map: Sector7.Textures3D.exitSign() })
+      new THREE.MeshBasicMaterial({ map: T.exitSign() })
     );
     exitFace.position.set(-2.35, doorH + 0.26, zPos + 0.34);
     scene.add(exitFace);
 
-    var doorMat = new THREE.MeshStandardMaterial({
-      color: 0x1a232a,
-      bumpMap: Sector7.Textures3D.brushedMetalBump(),
-      bumpScale: 0.032,
-      metalness: 0.62,
-      roughness: 0.42
-    });
-    var panelMat = new THREE.MeshStandardMaterial({ color: 0x12191f, metalness: 0.58, roughness: 0.5 });
-    var barMat = new THREE.MeshStandardMaterial({ color: 0x627784, metalness: 0.84, roughness: 0.25 });
+    var doorMat = makePbrMat(T.paintedSteelSet('#202e38', 1, 2), { metalness: 0.68, roughness: 0.52, normalScale: 1.25, envMapIntensity: 1.35 });
+    var panelMat = makePbrMat(T.paintedSteelSet('#141e26', 1, 1), { metalness: 0.62, roughness: 0.58, normalScale: 1.15 });
+    var barMat = makePbrMat(T.brushedStainlessSet(2, 1), { metalness: 0.88, roughness: 0.28, normalScale: 0.9, envMapIntensity: 1.5 });
 
     var doorGroup = new THREE.Group();
     doorGroup.position.set(0, 0, zPos);
@@ -460,9 +482,9 @@
      ------------------------------------------------------------------------ */
   function buildRoom1() {
     var T = Sector7.Textures3D;
-    var wallMat = makePbrMat(T.concreteWallSet(3, 1), { bumpScale: 0.045, roughness: 0.92, metalness: 0.08 });
-    var floorMat = makePbrMat(T.concreteFloorSet(4, 4), { bumpScale: 0.03, roughness: 0.74, metalness: 0.16 });
-    var ceilMat = new THREE.MeshStandardMaterial({ color: 0x0b1217, roughness: 0.95 });
+    var wallMat = makePbrMat(T.concreteWallSet(3, 1), { normalScale: 1.25, roughness: 0.90, metalness: 0.08 });
+    var floorMat = makePbrMat(T.concreteFloorSet(4, 4), { normalScale: 1.1, roughness: 0.72, metalness: 0.18, envMapIntensity: 1.3 });
+    var ceilMat = makePbrMat(T.industrialCeilingSet(4, 4), { normalScale: 1.3, roughness: 0.86, metalness: 0.22 });
     var hazard = T.hazardStripe(3, 1);
 
     scene.add(makeBox(11, 0.2, 10, floorMat, 0, -0.1, -0.5, false, true));
@@ -500,9 +522,9 @@
     // 1. 左侧中空高精度玻璃门 PPE 应急装备柜 (r1_ppe)
     var ppeGroup = new THREE.Group();
     ppeGroup.position.set(-4.92, 0, -0.3);
-    var cabMat = new THREE.MeshStandardMaterial({ color: 0x1d2830, metalness: 0.62, roughness: 0.4 });
-    var cabInnerMat = new THREE.MeshStandardMaterial({ color: 0x0d151b, roughness: 0.78 });
-    var yelMat = new THREE.MeshStandardMaterial({ color: 0xc99606, metalness: 0.3, roughness: 0.42 });
+    var cabMat = makePbrMat(T.paintedSteelSet('#202f3a', 1, 2), { metalness: 0.65, roughness: 0.48, normalScale: 1.15 });
+    var cabInnerMat = makePbrMat(T.paintedSteelSet('#0f1920', 1, 1), { metalness: 0.45, roughness: 0.72, normalScale: 0.9 });
+    var yelMat = makePbrMat(T.paintedSteelSet('#c9960a', 2, 1), { metalness: 0.38, roughness: 0.52, normalScale: 1.0 });
     var glassMat = new THREE.MeshStandardMaterial({ color: 0x6ec7de, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.25 });
 
     ppeGroup.add(makeBox(0.12, 2.36, 2.02, cabInnerMat, -0.46, 1.18, 0, false, true));
@@ -548,8 +570,8 @@
     // 2. 中央工业控制台 + 4台 CRT 显示器 + SDS 活页夹 (r1_desk)
     var deskGroup = new THREE.Group();
     deskGroup.position.set(-0.35, 0, -0.65);
-    var steelDark = new THREE.MeshStandardMaterial({ color: 0x152028, metalness: 0.58, roughness: 0.44 });
-    var steelTop = new THREE.MeshStandardMaterial({ color: 0x22303a, metalness: 0.52, roughness: 0.36 });
+    var steelDark = makePbrMat(T.paintedSteelSet('#18252f', 2, 1), { metalness: 0.62, roughness: 0.50, normalScale: 1.2, envMapIntensity: 1.3 });
+    var steelTop = makePbrMat(T.paintedSteelSet('#243542', 3, 1), { metalness: 0.58, roughness: 0.42, normalScale: 1.0, envMapIntensity: 1.35 });
     deskGroup.add(makeBox(0.95, 0.88, 1.42, steelDark, -1.45, 0.44, 0, true, true));
     deskGroup.add(makeBox(0.95, 0.88, 1.42, steelDark, 1.45, 0.44, 0, true, true));
     deskGroup.add(makeBox(1.95, 0.72, 0.22, steelDark, 0, 0.48, -0.52, true, true));
@@ -615,9 +637,9 @@
      ------------------------------------------------------------------------ */
   function buildRoom2() {
     var T = Sector7.Textures3D;
-    var wallMat = makePbrMat(T.concreteWallSet(4, 1), { bumpScale: 0.05, roughness: 0.9, metalness: 0.1 });
-    var grateMat = makePbrMat(T.metalGrateSet(7, 8), { bumpScale: 0.05, roughness: 0.5, metalness: 0.68 });
-    var ceilMat = new THREE.MeshStandardMaterial({ color: 0x091015, roughness: 0.95 });
+    var wallMat = makePbrMat(T.concreteWallSet(4, 1), { normalScale: 1.3, roughness: 0.88, metalness: 0.1 });
+    var grateMat = makePbrMat(T.metalGrateSet(7, 8), { normalScale: 1.4, roughness: 0.46, metalness: 0.72, envMapIntensity: 1.5 });
+    var ceilMat = makePbrMat(T.industrialCeilingSet(5, 5), { normalScale: 1.3, roughness: 0.85, metalness: 0.24 });
     var hazard = T.hazardStripe(3, 1);
 
     scene.add(makeBox(13, 0.2, 14, grateMat, 0, -0.1, -12.5, false, true));
@@ -629,8 +651,8 @@
     addWallStencil('ZONE-02', '反应釜合成与配电区', -6.44, 3.1, -15.2, Math.PI / 2);
 
     // 高架检修钢走道与黄色护栏（右侧高空工业细节！）
-    var catwalkMat = new THREE.MeshStandardMaterial({ color: 0x26343d, metalness: 0.72, roughness: 0.42 });
-    var railYel = new THREE.MeshStandardMaterial({ color: 0xd9a404, metalness: 0.35, roughness: 0.42 });
+    var catwalkMat = makePbrMat(T.rustedBeamSet(2, 6), { metalness: 0.74, roughness: 0.52, normalScale: 1.25 });
+    var railYel = makePbrMat(T.paintedSteelSet('#d9a404', 2, 1), { metalness: 0.42, roughness: 0.46, normalScale: 0.9 });
     scene.add(makeBox(1.4, 0.12, 11.5, catwalkMat, 5.75, 2.75, -12.5, true, true));
     scene.add(makeBox(0.06, 0.06, 11.5, railYel, 5.08, 3.65, -12.5));
     scene.add(makeBox(0.06, 0.06, 11.5, railYel, 5.08, 3.22, -12.5));
@@ -646,8 +668,8 @@
     // 1. 灭火器材架与消火栓箱 (r2_extinguishers)
     var rackGroup = new THREE.Group();
     rackGroup.position.set(-6.12, 0, -9.8);
-    var redBoard = new THREE.MeshStandardMaterial({ color: 0x7d1818, roughness: 0.45, metalness: 0.25 });
-    var redBody = new THREE.MeshStandardMaterial({ color: 0xb82222, roughness: 0.28, metalness: 0.48 });
+    var redBoard = makePbrMat(T.paintedSteelSet('#7d1818', 2, 1), { roughness: 0.5, metalness: 0.36, normalScale: 1.1 });
+    var redBody = new THREE.MeshStandardMaterial({ color: 0xb82222, roughness: 0.25, metalness: 0.55, envMapIntensity: 1.4 });
     var chrome = new THREE.MeshStandardMaterial({ color: 0xe2eef5, metalness: 0.94, roughness: 0.12 });
     var rubber = new THREE.MeshStandardMaterial({ color: 0x161c21, roughness: 0.8 });
 
@@ -680,18 +702,17 @@
     scene.add(rackGroup);
     tagInteractable(rackGroup, 'r2_extinguishers', '灭火器材架', 'room2', new THREE.Vector3(-5.7, 1.35, -9.8));
 
-    // 2. 起火 380V 带电配电柜 (r2_fire)
+    // 2. 起火 380V 带电配电柜（含铆钉烤漆柜体 + 敞开柜内铜母排与断路器立体细节）(r2_fire)
     var breakerGroup = new THREE.Group();
     breakerGroup.position.set(-3.2, 0, -13.1);
-    var darkMetal = new THREE.MeshStandardMaterial({
-      color: 0x202b33,
-      bumpMap: T.brushedMetalBump(),
-      bumpScale: 0.02,
-      metalness: 0.72,
-      roughness: 0.36
-    });
+    var darkMetal = makePbrMat(T.paintedSteelSet('#212f39', 2, 2), { metalness: 0.72, roughness: 0.48, normalScale: 1.25, envMapIntensity: 1.4 });
     breakerGroup.add(makeBox(2.04, 2.58, 1.08, darkMetal, 0, 1.29, 0, true, true));
     breakerGroup.add(makeBox(1.8, 0.16, 0.85, darkMetal, 0, 2.66, 0, true, true));
+    // 柜内可见 3 相高压铜母排与黑色断路器开关，火光照射下极具真实工业立体感！
+    var busbarCopper = new THREE.MeshStandardMaterial({ color: 0xd9843b, metalness: 0.92, roughness: 0.22 });
+    for (var bb = 0; bb < 3; bb++) {
+      breakerGroup.add(makeBox(0.055, 1.45, 0.04, busbarCopper, -0.05 + bb * 0.18, 1.42, 0.55));
+    }
     for (var lv = 0; lv < 5; lv++) {
       breakerGroup.add(makeBox(0.65, 0.035, 0.04, new THREE.MeshStandardMaterial({ color: 0x0d1317 }), -0.52, 0.45 + lv * 0.08, 0.56));
     }
@@ -785,25 +806,23 @@
     dyn.smokeData = smData;
     fireGroup.add(dyn.smokePoints);
 
-    dyn.fireLight = new THREE.PointLight(0xff6b1a, 2.8, 12.5, 1.7);
-    dyn.fireLight.position.set(0.15, 0.45, 0.72);
+    dyn.fireLight = new THREE.PointLight(0xff6b1a, 3.1, 13.5, 1.65);
+    dyn.fireLight.position.set(0.15, 0.55, 0.78);
+    dyn.fireLight.castShadow = true;
+    dyn.fireLight.shadow.mapSize.width = 512;
+    dyn.fireLight.shadow.mapSize.height = 512;
+    dyn.fireLight.shadow.bias = -0.0015;
     fireGroup.add(dyn.fireLight);
     dyn.fireGroup = fireGroup;
     breakerGroup.add(fireGroup);
     scene.add(breakerGroup);
     tagInteractable(breakerGroup, 'r2_fire', '起火配电柜', 'room2', new THREE.Vector3(-3.2, 1.65, -12.4));
 
-    // 3. 高精拉丝不锈钢反应釜 + 底部不锈钢接液托盘 + LOTO 隔离箱 (r2_loto)
+    // 3. 高精 316L 拉丝焊缝不锈钢反应釜 + 底部接液盘 + 烤漆 LOTO 隔离箱 (r2_loto)
     var reactorGroup = new THREE.Group();
     reactorGroup.position.set(2.6, 0, -13.0);
-    var steelShiny = new THREE.MeshStandardMaterial({
-      color: 0xa7bcc7,
-      bumpMap: T.brushedMetalBump(),
-      bumpScale: 0.025,
-      metalness: 0.9,
-      roughness: 0.2
-    });
-    var yellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.32, roughness: 0.36 });
+    var steelShiny = makePbrMat(T.brushedStainlessSet(3, 2), { metalness: 0.90, roughness: 0.34, normalScale: 1.15, envMapIntensity: 1.65 });
+    var yellowMat = makePbrMat(T.paintedSteelSet('#d9a408', 1, 1), { metalness: 0.40, roughness: 0.46, normalScale: 1.1, envMapIntensity: 1.25 });
 
     // 底部防漏接液盘
     reactorGroup.add(makeBox(3.1, 0.08, 3.1, darkMetal, 0, 0.04, 0, false, true));
@@ -892,13 +911,13 @@
      ------------------------------------------------------------------------ */
   function buildRoomHazmat() {
     var T = Sector7.Textures3D;
-    var wallMat = makePbrMat(T.concreteWallSet(4, 1), { bumpScale: 0.05, roughness: 0.92, metalness: 0.08 });
-    var floorMat = makePbrMat(T.concreteFloorSet(5, 5), { bumpScale: 0.032, roughness: 0.72, metalness: 0.18 });
-    var ceilMat = new THREE.MeshStandardMaterial({ color: 0x091015, roughness: 0.95 });
+    var wallMat = makePbrMat(T.concreteWallSet(4, 1), { normalScale: 1.25, roughness: 0.9, metalness: 0.08 });
+    var floorMat = makePbrMat(T.concreteFloorSet(5, 5), { normalScale: 1.1, roughness: 0.70, metalness: 0.2, envMapIntensity: 1.3 });
+    var ceilMat = makePbrMat(T.industrialCeilingSet(5, 5), { normalScale: 1.3, roughness: 0.86, metalness: 0.22 });
     var hazard = T.hazardStripe(3, 1);
-    var hazardMat = new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.55 });
-    var orangeBeam = new THREE.MeshStandardMaterial({ color: 0xc2410c, metalness: 0.45, roughness: 0.42 });
-    var darkSteel = new THREE.MeshStandardMaterial({ color: 0x1b262e, metalness: 0.72, roughness: 0.38 });
+    var hazardMat = makePbrMat(T.hazardStripeSet(3, 1), { roughness: 0.62, metalness: 0.28, normalScale: 1.0 });
+    var orangeBeam = makePbrMat(T.paintedSteelSet('#b83e0e', 2, 1), { metalness: 0.52, roughness: 0.48, normalScale: 1.15 });
+    var darkSteel = makePbrMat(T.rustedBeamSet(1, 2), { metalness: 0.74, roughness: 0.48, normalScale: 1.2, envMapIntensity: 1.35 });
 
     scene.add(makeBox(13, 0.2, 14, floorMat, 0, -0.1, -26.5, false, true));
     scene.add(makeBox(13, 0.2, 14, ceilMat, 0, 4.5, -26.5, false, false));
@@ -1055,9 +1074,9 @@
      ------------------------------------------------------------------------ */
   function buildRoom3() {
     var T = Sector7.Textures3D;
-    var tileMat = makePbrMat(T.deconTileSet(4, 1), { bumpScale: 0.032, roughness: 0.48, metalness: 0.14 });
-    var floorMat = makePbrMat(T.concreteFloorSet(4, 4), { bumpScale: 0.03, roughness: 0.55, metalness: 0.22 });
-    var ceilMat = new THREE.MeshStandardMaterial({ color: 0x0f1920, roughness: 0.9 });
+    var tileMat = makePbrMat(T.deconTileSet(4, 1), { normalScale: 1.2, roughness: 0.46, metalness: 0.16, envMapIntensity: 1.4 });
+    var floorMat = makePbrMat(T.concreteFloorSet(4, 4), { normalScale: 1.1, roughness: 0.52, metalness: 0.24, envMapIntensity: 1.45 });
+    var ceilMat = makePbrMat(T.industrialCeilingSet(4, 4), { normalScale: 1.2, roughness: 0.85, metalness: 0.22 });
     var hazard = T.hazardStripe(3, 1);
 
     scene.add(makeBox(11, 0.2, 12, floorMat, 0, -0.1, -25.5 + Z_SHIFT, false, true));
@@ -1222,10 +1241,10 @@
      ------------------------------------------------------------------------ */
   function buildRoom4() {
     var T = Sector7.Textures3D;
-    var asphalt = makePbrMat(T.wetAsphaltSet(7, 7), { bumpScale: 0.04, roughness: 0.78, metalness: 0.3 });
-    var concrete = makePbrMat(T.concreteWallSet(6, 1), { bumpScale: 0.045, roughness: 0.92, metalness: 0.08 });
-    var steel = new THREE.MeshStandardMaterial({ color: 0x526875, metalness: 0.78, roughness: 0.32 });
-    var hazard = new THREE.MeshStandardMaterial({ map: T.hazardStripe(4, 1), roughness: 0.55 });
+    var asphalt = makePbrMat(T.wetAsphaltSet(7, 7), { normalScale: 1.25, roughness: 0.76, metalness: 0.34, envMapIntensity: 1.6 });
+    var concrete = makePbrMat(T.concreteWallSet(6, 1), { normalScale: 1.25, roughness: 0.9, metalness: 0.08 });
+    var steel = makePbrMat(T.rustedBeamSet(2, 1), { metalness: 0.78, roughness: 0.44, normalScale: 1.15, envMapIntensity: 1.4 });
+    var hazard = makePbrMat(T.hazardStripeSet(4, 1), { roughness: 0.6, metalness: 0.25, normalScale: 1.0 });
     var fenceMat = new THREE.MeshStandardMaterial({
       map: T.chainLinkFence(12, 2),
       transparent: true,
@@ -1357,9 +1376,7 @@
     // 4. 右侧液氯储罐区与东南方厂区主大门 (r4_downwind)
     var downGroup = new THREE.Group();
     downGroup.position.set(9.6, 0, -43.5 + Z_SHIFT);
-    var tankMat = new THREE.MeshStandardMaterial({
-      color: 0x627782, bumpMap: T.brushedMetalBump(), bumpScale: 0.03, metalness: 0.74, roughness: 0.3
-    });
+    var tankMat = makePbrMat(T.brushedStainlessSet(4, 3), { metalness: 0.84, roughness: 0.38, normalScale: 1.15, envMapIntensity: 1.5 });
     var tk1 = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 5.4, 28), tankMat);
     tk1.position.set(-0.6, 2.7, -4.2);
     tk1.castShadow = true;
@@ -1938,6 +1955,7 @@
     renderer.setPixelRatio(ultraQuality ? Math.min(Math.max(dpr, 1.5), 2.0) : 1.0);
     renderer.shadowMap.enabled = ultraQuality;
     if (flashlight) flashlight.castShadow = ultraQuality;
+    if (dyn.fireLight) dyn.fireLight.castShadow = ultraQuality;
     resize();
   }
 
@@ -1980,7 +1998,7 @@
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.66; // 更深沉阴暗的工业应急停电观感
+    renderer.toneMappingExposure = 0.78; // 深沉阴暗同时让 3A 法线凹凸、铆钉与湿润金属高光层次分明
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -2492,17 +2510,17 @@
       scene.add(dyn.doorSteam);
     })();
 
-    // 显著压低基础环境光至 0.07（墙角近乎纯暗黑，完全由手电筒、频闪灯管、旋转红光与火焰主导！）
-    var hemi = new THREE.HemisphereLight(0x1f394a, 0x03060a, 0.07);
+    // 压低基础环境光保留深暗阴影角落，同时配合法线贴图与 HDR IBL 凸显 3A 金属/混凝土立体层次
+    var hemi = new THREE.HemisphereLight(0x234257, 0x04070c, 0.11);
     scene.add(hemi);
 
-    flashlight = new THREE.SpotLight(0xebf7ff, 2.85, 22, Math.PI / 6.4, 0.52, 1.55);
+    flashlight = new THREE.SpotLight(0xebf7ff, 3.05, 23, Math.PI / 6.2, 0.55, 1.5);
     flashlight.castShadow = true;
-    flashlight.shadow.mapSize.width = 1024;
-    flashlight.shadow.mapSize.height = 1024;
+    flashlight.shadow.mapSize.width = 2048;
+    flashlight.shadow.mapSize.height = 2048;
     flashlight.shadow.camera.near = 0.2;
-    flashlight.shadow.camera.far = 22;
-    flashlight.shadow.bias = -0.0006;
+    flashlight.shadow.camera.far = 23;
+    flashlight.shadow.bias = -0.0005;
 
     flashTarget = new THREE.Object3D();
     scene.add(flashlight);

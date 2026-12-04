@@ -274,6 +274,12 @@
       dom.btnUseItem.disabled = true;
     }
 
+    // 同步更新手机端左上「🎒 装备」角标数字
+    var mobBagCount = document.getElementById('mobileBagCount');
+    var mobBagBtn = document.getElementById('btnMobileBagDrawer');
+    if (mobBagCount) mobBagCount.textContent = String(s.inventory.length);
+    if (mobBagBtn) mobBagBtn.classList.toggle('has-items', s.inventory.length > 0);
+
     // 更新当前手持横幅
     if (s.activeItem && Sector7.ITEMS[s.activeItem]) {
       var act = Sector7.ITEMS[s.activeItem];
@@ -492,8 +498,8 @@
       '  <div class="stat-tile"><span class="num">' + s.mistakes + ' 次</span><span class="lbl">违规操作次数</span></div>' +
       '</div>' +
       '<div class="win-lb-section">' +
-      '  <div class="win-lb-title">🏆 应急演练光荣榜（按等级 → 用时实时排行）</div>' +
-      '  <div class="win-lb-wrap">' + lbHtml + '</div>' +
+      '  <div class="win-lb-title">🏆 双端互通应急演练光荣榜（按等级 → 用时实时排行）</div>' +
+      '  <div class="win-lb-wrap" id="winLbWrap">' + lbHtml + '</div>' +
       '</div>' +
       '<div style="max-height:155px;overflow-y:auto;margin-bottom:14px;" class="kb-list">' + kbHtml + '</div>' +
       '<div class="result-actions">' +

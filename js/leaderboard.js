@@ -1,17 +1,21 @@
 /* ==========================================================================
-   leaderboard.js — 玩家自拟 ID 档案与应急演练公开排行榜（纯前端本地持久化 + 成绩码跨端汇入）
+   leaderboard.js — 玩家自拟 ID 档案与 PC/手机/微信双端自动互通云端排行榜
+   - 云端存储：公开免鉴权 CORS KV (textdb.online)，自动拉取/合并/同步，无需手动导入
+   - 离线容错：本地 localStorage 缓存兜底，断网或 file:// 打开同样零报错流畅运行
    ========================================================================== */
 (function (global) {
   'use strict';
 
   var Sector7 = (global.Sector7 = global.Sector7 || {});
 
-  var STORAGE_KEY = 'sector07_leaderboard_v1';
+  var STORAGE_KEY = 'sector07_leaderboard_v2';
   var PLAYER_ID_KEY = 'sector07_player_id_v1';
+  var CLOUD_KEY = 'sector07_wuhaoyu505_lb_v1';
+  var CLOUD_GET_URL = 'https://textdb.online/' + CLOUD_KEY;
+  var CLOUD_POST_URL = 'https://textdb.online/update/?key=' + CLOUD_KEY;
 
   var RANK_WEIGHT = { S: 3, A: 2, B: 1 };
 
-  // 内置 3 条演示基准成绩，确保首次打开开屏页榜单即有参考标杆
   var SEED_RECORDS = [
     { id: 'seed_1', playerId: '化工2301-林工', rank: 'S', elapsedSeconds: 222, safety: 100, mistakes: 0, ts: '基准纪录', isSeed: true },
     { id: 'seed_2', playerId: '安全2302-陈巡检', rank: 'A', elapsedSeconds: 318, safety: 85, mistakes: 1, ts: '基准纪录', isSeed: true },
@@ -19,6 +23,7 @@
   ];
 
   var lastInsertedId = null;
+  var cloudStatusText = 'CLOUD SYNC // 双端实时互通榜单';
 
   function escapeHtml(str) {
     return String(str || '')
@@ -45,23 +50,18 @@
       (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
   }
 
-  function loadRaw() {
-    try {
-      var raw = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (e) {}
-    return SEED_RECORDS.slice();
-  }
-
-  function saveRaw(list) {
-    try {
-      if (global.localStorage) {
-        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      }
-    } catch (e) {}
+  function sanitizeRecord(r) {
+    if (!r || !r.playerId) return null;
+    return {
+      id: String(r.id || ('r_' + Date.now() + '_' + Math.floor(Math.random() * 1000))).slice(0, 40),
+      playerId: String(r.playerId).trim().slice(0, 18),
+      rank: RANK_WEIGHT[r.rank] ? r.rank : 'B',
+      elapsedSeconds: Math.max(1, parseInt(r.elapsedSeconds, 10) || 60),
+      safety: Math.max(0, Math.min(100, parseInt(r.safety, 10) || 70)),
+      mistakes: Math.max(0, parseInt(r.mistakes, 10) || 0),
+      ts: String(r.ts || formatNowStamp()).slice(0, 20),
+      isSeed: !!r.isSeed
+    };
   }
 
   function sortRecords(list) {
@@ -74,6 +74,45 @@
       }
       return (a.mistakes || 0) - (b.mistakes || 0);
     });
+  }
+
+  function mergeLists(listA, listB) {
+    var map = {};
+    var out = [];
+    function ingest(arr) {
+      if (!Array.isArray(arr)) return;
+      for (var i = 0; i < arr.length; i++) {
+        var clean = sanitizeRecord(arr[i]);
+        if (!clean) continue;
+        if (!map[clean.id]) {
+          map[clean.id] = true;
+          out.push(clean);
+        }
+      }
+    }
+    ingest(listA);
+    ingest(listB);
+    if (out.length === 0) ingest(SEED_RECORDS);
+    return sortRecords(out).slice(0, 40);
+  }
+
+  function loadLocal() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return sortRecords(parsed);
+      }
+    } catch (e) {}
+    return SEED_RECORDS.slice();
+  }
+
+  function saveLocal(list) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+    } catch (e) {}
   }
 
   function getPlayerId() {
@@ -94,97 +133,101 @@
     return clean;
   }
 
-  function mergeExternalRecord(rec) {
-    if (!rec || !rec.playerId || !rec.rank) return false;
-    var list = loadRaw();
-    var dup = list.some(function (item) {
-      return item.id && rec.id && item.id === rec.id;
-    });
-    if (dup) return false;
-    list.push({
-      id: rec.id || ('imp_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
-      playerId: String(rec.playerId).trim().slice(0, 18),
-      rank: RANK_WEIGHT[rec.rank] ? rec.rank : 'B',
-      elapsedSeconds: Math.max(1, parseInt(rec.elapsedSeconds, 10) || 60),
-      safety: Math.max(0, Math.min(100, parseInt(rec.safety, 10) || 70)),
-      mistakes: Math.max(0, parseInt(rec.mistakes, 10) || 0),
-      ts: rec.ts || formatNowStamp(),
-      isSeed: false
-    });
-    var sorted = sortRecords(list).slice(0, 30);
-    saveRaw(sorted);
-    return true;
+  function setSyncBadge(text) {
+    cloudStatusText = text;
+    var el = document.getElementById('lbSyncBadge');
+    if (el) el.textContent = text;
   }
 
-  function tryImportFromUrlHash() {
-    try {
-      var hash = global.location && global.location.hash;
-      if (!hash || hash.indexOf('lb=') === -1) return;
-      var part = hash.split('lb=')[1].split('&')[0];
-      if (!part) return;
-      var jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(part))));
-      var arr = JSON.parse(jsonStr);
-      if (Array.isArray(arr)) {
-        arr.forEach(mergeExternalRecord);
-      } else if (arr && arr.playerId) {
-        mergeExternalRecord(arr);
+  function canUseCloud() {
+    return typeof fetch === 'function';
+  }
+
+  function fetchCloudRecords() {
+    if (!canUseCloud()) return Promise.resolve(null);
+    return fetch(CLOUD_GET_URL + '?_t=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.text();
+      })
+      .then(function (txt) {
+        if (!txt) return null;
+        var parsed = JSON.parse(txt);
+        if (parsed && Array.isArray(parsed.records)) return parsed.records;
+        if (Array.isArray(parsed)) return parsed;
+        return null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function pushCloudRecords(records) {
+    if (!canUseCloud()) return Promise.resolve(false);
+    var payload = JSON.stringify({ records: records.slice(0, 40) });
+    return fetch(CLOUD_POST_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'value=' + encodeURIComponent(payload)
+    })
+      .then(function (res) { return res.ok; })
+      .catch(function () { return false; });
+  }
+
+  function syncFromCloud(onDone) {
+    setSyncBadge('CLOUD SYNC // 正在同步云端榜单…');
+    return fetchCloudRecords().then(function (remote) {
+      if (remote && remote.length > 0) {
+        var merged = mergeLists(remote, loadLocal());
+        saveLocal(merged);
+        setSyncBadge('☁️ CLOUD SYNC // 双端实时已同步');
+      } else {
+        setSyncBadge('💾 LOCAL MODE // 离线本地榜单');
       }
-    } catch (e) {}
+      refreshTitleBoard();
+      refreshWinBoard();
+      if (onDone) onDone();
+    });
   }
 
   function addRecord(entry) {
-    var list = loadRaw();
-    var newRec = {
-      id: 'run_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-      playerId: String(entry.playerId || getPlayerId() || '匿名巡检员').trim().slice(0, 18),
-      rank: RANK_WEIGHT[entry.rank] ? entry.rank : 'B',
-      elapsedSeconds: Math.max(1, Math.floor(entry.elapsedSeconds || 1)),
-      safety: Math.max(0, Math.min(100, Math.floor(entry.safety || 0))),
-      mistakes: Math.max(0, Math.floor(entry.mistakes || 0)),
+    var newRec = sanitizeRecord({
+      id: 'run_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+      playerId: entry.playerId || getPlayerId() || '匿名巡检员',
+      rank: entry.rank,
+      elapsedSeconds: entry.elapsedSeconds,
+      safety: entry.safety,
+      mistakes: entry.mistakes,
       ts: formatNowStamp(),
       isSeed: false
-    };
-    list.push(newRec);
-    var sorted = sortRecords(list).slice(0, 30);
+    });
     lastInsertedId = newRec.id;
-    saveRaw(sorted);
+
+    // 1. 立即落盘本地并渲染，零等待
+    var localMerged = mergeLists(loadLocal(), [newRec]);
+    saveLocal(localMerged);
     refreshTitleBoard();
+    refreshWinBoard();
+
+    // 2. 自动与云端做「拉取 -> 合并去重 -> 写回」，实现手机/电脑/微信双端免导入实时互通！
+    if (canUseCloud()) {
+      setSyncBadge('☁️ 正在上传成绩至双端云榜…');
+      fetchCloudRecords().then(function (remote) {
+        var merged = mergeLists(remote || [], loadLocal());
+        merged = mergeLists(merged, [newRec]);
+        saveLocal(merged);
+        return pushCloudRecords(merged).then(function (ok) {
+          setSyncBadge(ok ? '☁️ CLOUD SYNC // 成绩已双端同步' : '💾 LOCAL MODE // 成绩已存本地');
+          refreshTitleBoard();
+          refreshWinBoard();
+        });
+      });
+    }
     return newRec;
   }
 
   function getAll() {
-    return sortRecords(loadRaw());
-  }
-
-  function exportShareCode() {
-    var reals = getAll().filter(function (r) { return !r.isSeed; }).slice(0, 10);
-    if (reals.length === 0) reals = getAll().slice(0, 3);
-    try {
-      return btoa(unescape(encodeURIComponent(JSON.stringify(reals))));
-    } catch (e) {
-      return '';
-    }
-  }
-
-  function importShareCode(code) {
-    try {
-      var clean = String(code || '').trim();
-      if (clean.indexOf('lb=') !== -1) {
-        clean = clean.split('lb=')[1].split('&')[0];
-      }
-      var jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(clean))));
-      var parsed = JSON.parse(jsonStr);
-      var added = 0;
-      if (Array.isArray(parsed)) {
-        parsed.forEach(function (r) { if (mergeExternalRecord(r)) added += 1; });
-      } else if (parsed && parsed.playerId) {
-        if (mergeExternalRecord(parsed)) added += 1;
-      }
-      refreshTitleBoard();
-      return added;
-    } catch (e) {
-      return -1;
-    }
+    return loadLocal();
   }
 
   function renderBoardHtml(maxRows) {
@@ -222,65 +265,51 @@
     if (countEl) {
       countEl.textContent = String(getAll().length);
     }
+    var badge = document.getElementById('lbSyncBadge');
+    if (badge) badge.textContent = cloudStatusText;
+  }
+
+  function refreshWinBoard() {
+    var winWrap = document.getElementById('winLbWrap');
+    if (winWrap) {
+      winWrap.innerHTML = renderBoardHtml(8);
+    }
   }
 
   function openFullLeaderboardModal() {
     var wrap = document.createElement('div');
     wrap.innerHTML =
-      '<div class="puzzle-intro">按「通关等级（S &gt; A &gt; B）→ 通关耗时 → 失误次数」实时排序。所有人均可直接查看榜单，也可复制成绩码与同学跨设备汇入排行。</div>' +
-      '<div class="lb-modal-scroll">' + renderBoardHtml(30) + '</div>' +
-      '<div class="lb-share-box">' +
-      '  <div class="lb-share-row">' +
-      '    <button class="btn btn-secondary btn-sm" id="btnCopyLbLink">🔗 复制我的成绩分享链接</button>' +
-      '    <span id="lbShareStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>' +
-      '  </div>' +
-      '  <div class="lb-import-row">' +
-      '    <input type="text" class="lb-input" id="lbImportInput" placeholder="粘贴同学分享的成绩链接或成绩码汇入榜单…" />' +
-      '    <button class="btn btn-amber btn-sm" id="btnImportLb">导入榜单</button>' +
-      '  </div>' +
-      '</div>';
+      '<div class="puzzle-intro" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+      '  <span>PC 端、手机浏览器与微信端通关成绩<strong>自动云端实时互通</strong>（按等级 S&gt;A&gt;B → 用时 → 失误排序）。</span>' +
+      '  <button type="button" class="btn btn-secondary btn-sm" id="btnModalRefreshLb">🔄 立即同步最新榜单</button>' +
+      '</div>' +
+      '<div class="lb-modal-scroll" id="lbModalTableBox">' + renderBoardHtml(40) + '</div>';
 
-    wrap.querySelector('#btnCopyLbLink').addEventListener('click', function () {
-      var code = exportShareCode();
-      var base = (global.location && global.location.href) ? global.location.href.split('#')[0] : '';
-      var link = base ? (base + '#lb=' + encodeURIComponent(code)) : code;
-      var status = wrap.querySelector('#lbShareStatus');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(function () {
-          status.textContent = '✓ 已复制分享链接，发给同学打开即可自动合并你的成绩！';
-        }).catch(function () {
-          status.textContent = '请手动复制：' + code.slice(0, 28) + '...';
-        });
-      } else {
-        status.textContent = '成绩码已生成，可粘贴导入。';
-      }
+    wrap.querySelector('#btnModalRefreshLb').addEventListener('click', function () {
+      var btn = this;
+      btn.disabled = true;
+      btn.textContent = '同步中…';
+      syncFromCloud(function () {
+        var box = wrap.querySelector('#lbModalTableBox');
+        if (box) box.innerHTML = renderBoardHtml(40);
+        btn.disabled = false;
+        btn.textContent = '✓ 已刷新云端最新数据';
+      });
     });
 
-    wrap.querySelector('#btnImportLb').addEventListener('click', function () {
-      var inp = wrap.querySelector('#lbImportInput');
-      var status = wrap.querySelector('#lbShareStatus');
-      var n = importShareCode(inp.value);
-      if (n > 0) {
-        status.textContent = '✓ 成功汇入 ' + n + ' 条同学成绩！';
-        wrap.querySelector('.lb-modal-scroll').innerHTML = renderBoardHtml(30);
-        inp.value = '';
-      } else if (n === 0) {
-        status.textContent = '这些成绩已在当前榜单中，无需重复导入。';
-      } else {
-        status.textContent = '⚠ 成绩码格式无效，请检查是否粘贴完整。';
-      }
+    Sector7.UI.openModal('CLOUD LEADERBOARD', '七号化工厂 · 双端互通完整排行榜', wrap);
+    syncFromCloud(function () {
+      var box = wrap.querySelector('#lbModalTableBox');
+      if (box) box.innerHTML = renderBoardHtml(40);
     });
-
-    Sector7.UI.openModal('LEADERBOARD', '七号化工厂 · 应急演练完整排行榜', wrap);
   }
-
-  tryImportFromUrlHash();
 
   Sector7.Leaderboard = {
     getPlayerId: getPlayerId,
     setPlayerId: setPlayerId,
     getAll: getAll,
     addRecord: addRecord,
+    syncFromCloud: syncFromCloud,
     renderBoardHtml: renderBoardHtml,
     refreshTitleBoard: refreshTitleBoard,
     openFullLeaderboardModal: openFullLeaderboardModal

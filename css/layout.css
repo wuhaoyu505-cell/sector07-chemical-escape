@@ -250,7 +250,8 @@
   padding-top: 10px;
   border-top: 1px solid var(--border-steel);
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .lb-table {
@@ -370,8 +371,10 @@
   overflow-y: auto;
 }
 
-/* 移动端左侧悬浮提示开关（桌面端默认隐藏） */
+/* 移动端左侧悬浮提示 & 装备箱开关（桌面端默认隐藏） */
 .mobile-hint-toggle,
+.mobile-bag-toggle,
+.mobile-bag-close,
 .narration-close-btn {
   display: none;
 }
@@ -395,6 +398,7 @@
 .game-shell.title-bg-mode .hud-top,
 .game-shell.title-bg-mode .narration-bar,
 .game-shell.title-bg-mode .mobile-hint-toggle,
+.game-shell.title-bg-mode .mobile-bag-toggle,
 .game-shell.title-bg-mode .tactical-dock,
 .game-shell.title-bg-mode .fps-crosshair,
 .game-shell.title-bg-mode .fps-controls-hint,
@@ -402,6 +406,7 @@
 .game-shell.intro-cinema-mode .hud-top,
 .game-shell.intro-cinema-mode .narration-bar,
 .game-shell.intro-cinema-mode .mobile-hint-toggle,
+.game-shell.intro-cinema-mode .mobile-bag-toggle,
 .game-shell.intro-cinema-mode .tactical-dock,
 .game-shell.intro-cinema-mode .fps-crosshair,
 .game-shell.intro-cinema-mode .fps-controls-hint,
@@ -1466,10 +1471,44 @@ body.mobile-landscape .mht-dot {
   box-shadow: 0 0 8px var(--caution-amber);
 }
 
+/* 移动端左侧装备箱悬浮开关按钮（替代挡视野的底部道具栏，默认收起！） */
+body.mobile-landscape .mobile-bag-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  position: fixed;
+  top: 52px;
+  left: 82px;
+  z-index: 46;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 166, 35, 0.38);
+  background: rgba(7, 14, 20, 0.44);
+  backdrop-filter: blur(5px);
+  color: #f6e3ba;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+body.mobile-landscape .mobile-bag-toggle.active,
+body.mobile-landscape .mobile-bag-toggle.has-items {
+  border-color: rgba(46, 229, 157, 0.55);
+}
+
+body.mobile-landscape .mbt-count {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(245, 166, 35, 0.24);
+  color: #ffd57a;
+}
+
 /* 左侧半透明弹出提示小窗口（默认收起，点开后弹出，不影响主页面视野） */
 body.mobile-landscape .narration-bar {
   position: fixed;
-  top: 82px;
+  top: 84px;
   left: 10px;
   transform: translateX(-14px);
   width: 262px;
@@ -1516,8 +1555,9 @@ body.mobile-landscape .narration-close-btn {
 body.mobile-landscape .active-item-banner {
   position: fixed;
   top: 52px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 12px;
+  left: auto;
+  transform: none;
   z-index: 38;
   padding: 3px 10px;
   font-size: 0.7rem;
@@ -1526,75 +1566,98 @@ body.mobile-landscape .active-item-banner {
   white-space: nowrap;
 }
 
-/* 底部居中半透明悬浮装备快捷栏（为左下摇杆与右下交互键留出完整拇指操作区） */
+/* 手机端装备箱默认完全移除显示（彻底释放底部 3D 视野！），点击左上「🎒 装备」后以居中大字清晰浮窗弹出 */
 body.mobile-landscape .tactical-dock {
+  display: none;
   position: fixed;
-  bottom: 6px;
+  top: 52%;
   left: 50%;
-  transform: translateX(-50%);
-  width: auto;
-  max-width: 58%;
-  z-index: 45;
-  padding: 4px 6px;
-  gap: 4px;
-  background: rgba(7, 13, 18, 0.50);
-  backdrop-filter: blur(6px);
-  border-color: rgba(132, 180, 198, 0.22);
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  width: 540px;
+  max-width: 86%;
+  max-height: 78%;
+  overflow-y: auto;
+  z-index: 68;
+  padding: 12px 14px;
+  gap: 10px;
+  background: rgba(8, 15, 22, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-bright);
+  border-top: 3px solid var(--caution-amber);
+  border-radius: 10px;
+  box-shadow: var(--shadow-deep);
+}
+
+body.mobile-landscape .tactical-dock.bag-open {
+  display: flex;
+}
+
+body.mobile-landscape .mobile-bag-close {
+  display: inline-flex;
 }
 
 body.mobile-landscape .dock-header {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding: 0 2px;
+  gap: 8px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border-steel);
 }
 
-body.mobile-landscape .dock-title,
+body.mobile-landscape .dock-title {
+  display: flex;
+  align-items: center;
+}
+
 body.mobile-landscape .dock-sub {
   display: none;
 }
 
 body.mobile-landscape .dock-actions {
-  width: 100%;
+  width: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 5px;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 body.mobile-landscape .selected-item-name {
-  font-size: 0.68rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f0f9ff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 120px;
+  max-width: 150px;
 }
 
 body.mobile-landscape .dock-actions .btn {
-  padding: 2px 8px;
-  font-size: 0.68rem;
+  padding: 5px 10px;
+  font-size: 0.76rem;
   white-space: nowrap;
 }
 
 body.mobile-landscape .inventory-grid {
-  grid-template-columns: repeat(8, minmax(34px, 42px));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 body.mobile-landscape .inv-slot {
-  min-height: 38px;
-  padding: 2px;
-  gap: 1px;
+  min-height: 62px;
+  padding: 6px 4px;
+  gap: 3px;
 }
 
 body.mobile-landscape .inv-icon {
-  font-size: 0.96rem;
+  font-size: 1.32rem;
 }
 
 body.mobile-landscape .inv-name {
-  font-size: 0.54rem;
-  -webkit-line-clamp: 1;
+  font-size: 0.74rem;
+  -webkit-line-clamp: 2;
 }
 
 /* 左侧虚拟摇杆 + 右侧交互按钮始终清晰可达 */

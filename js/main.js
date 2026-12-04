@@ -155,6 +155,21 @@
       return true;
     }
 
+    var btnRefreshLb = document.getElementById('btnRefreshLeaderboard');
+    if (btnRefreshLb) {
+      btnRefreshLb.addEventListener('click', function () {
+        Sector7.Audio.click();
+        btnRefreshLb.disabled = true;
+        btnRefreshLb.textContent = '同步中…';
+        if (Sector7.Leaderboard && Sector7.Leaderboard.syncFromCloud) {
+          Sector7.Leaderboard.syncFromCloud(function () {
+            btnRefreshLb.disabled = false;
+            btnRefreshLb.textContent = '🔄 刷新云端榜单';
+          });
+        }
+      });
+    }
+
     var btnFullLb = document.getElementById('btnOpenFullLeaderboard');
     if (btnFullLb) {
       btnFullLb.addEventListener('click', function () {
@@ -163,14 +178,24 @@
       });
     }
 
-    // 移动端左侧半透明可折叠提示小窗开关
+    // 移动端左侧半透明可折叠提示小窗 & 装备箱清晰弹出层开关
     var btnMobHint = document.getElementById('btnMobileHintDrawer');
     var btnCloseNar = document.getElementById('btnCloseNarration');
     var mobDot = document.getElementById('mobileHintDot');
+    var btnMobBag = document.getElementById('btnMobileBagDrawer');
+    var btnCloseBag = document.getElementById('btnCloseMobileBag');
+    var dockEl = document.querySelector('.tactical-dock');
+
+    function closeMobileBag() {
+      if (dockEl) dockEl.classList.remove('bag-open');
+      if (btnMobBag) btnMobBag.classList.remove('active');
+    }
+
     if (btnMobHint && dom.narrationBar) {
       btnMobHint.addEventListener('click', function (e) {
         e.stopPropagation();
         Sector7.Audio.click();
+        closeMobileBag();
         var open = dom.narrationBar.classList.toggle('drawer-open');
         btnMobHint.classList.toggle('active', open);
         if (open && mobDot) mobDot.hidden = true;
@@ -182,6 +207,23 @@
         Sector7.Audio.click();
         dom.narrationBar.classList.remove('drawer-open');
         if (btnMobHint) btnMobHint.classList.remove('active');
+      });
+    }
+    if (btnMobBag && dockEl) {
+      btnMobBag.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Sector7.Audio.click();
+        if (dom.narrationBar) dom.narrationBar.classList.remove('drawer-open');
+        if (btnMobHint) btnMobHint.classList.remove('active');
+        var open = dockEl.classList.toggle('bag-open');
+        btnMobBag.classList.toggle('active', open);
+      });
+    }
+    if (btnCloseBag) {
+      btnCloseBag.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Sector7.Audio.click();
+        closeMobileBag();
       });
     }
 
@@ -284,6 +326,7 @@
       var sel = Sector7.State.get().selectedItem;
       if (!sel) return;
       Sector7.Audio.click();
+      closeMobileBag();
       Sector7.UI.openItemExamine(sel);
     });
 
@@ -293,6 +336,7 @@
       if (!sel) return;
       var item = Sector7.ITEMS[sel];
       Sector7.Audio.click();
+      closeMobileBag();
       if (item.equipable) {
         Sector7.UI.setNarration(item.name + ' 当前已处于穿戴供气状态（气瓶 29.0 MPa 正常）。', 'success', '[装备状态]');
         return;
@@ -461,8 +505,11 @@
     }
     bindGlobalEvents();
     subscribeState();
-    if (Sector7.Leaderboard && Sector7.Leaderboard.refreshTitleBoard) {
+    if (Sector7.Leaderboard) {
       Sector7.Leaderboard.refreshTitleBoard();
+      if (Sector7.Leaderboard.syncFromCloud) {
+        Sector7.Leaderboard.syncFromCloud();
+      }
     }
     // 页面加载即在封面底层启动实时暗黑 3D 巡镜背景（游戏级主菜单体验！）
     ensureWorldReady();

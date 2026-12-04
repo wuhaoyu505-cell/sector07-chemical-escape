@@ -32,6 +32,50 @@
     return tex;
   }
 
+  // Sobel 高度图 -> 真实切线空间法线贴图（RGB NormalMap），让所有砖缝、铆钉、金属划痕与混凝土肌理呈现 3A 级立体受光！
+  function heightCanvasToNormalTex(bumpCanvas, rx, ry, strength) {
+    var w = bumpCanvas.width;
+    var h = bumpCanvas.height;
+    var srcCtx = bumpCanvas.getContext('2d');
+    var src = srcCtx.getImageData(0, 0, w, h).data;
+    var dstCanvas = makeCanvas(w, h);
+    var dstCtx = dstCanvas.getContext('2d');
+    var dstImg = dstCtx.createImageData(w, h);
+    var dst = dstImg.data;
+    var s = strength || 2.4;
+
+    for (var y = 0; y < h; y++) {
+      var ym = (y - 1 + h) % h;
+      var yp = (y + 1) % h;
+      for (var x = 0; x < w; x++) {
+        var xm = (x - 1 + w) % w;
+        var xp = (x + 1) % w;
+
+        var tl = src[(ym * w + xm) * 4] / 255;
+        var tc = src[(ym * w + x) * 4] / 255;
+        var tr = src[(ym * w + xp) * 4] / 255;
+        var ml = src[(y * w + xm) * 4] / 255;
+        var mr = src[(y * w + xp) * 4] / 255;
+        var bl = src[(yp * w + xm) * 4] / 255;
+        var bc = src[(yp * w + x) * 4] / 255;
+        var br = src[(yp * w + xp) * 4] / 255;
+
+        var dx = (tr + 2 * mr + br - tl - 2 * ml - bl) * s;
+        var dy = (bl + 2 * bc + br - tl - 2 * tc - tr) * s;
+        var dz = 1.0;
+        var inv = 1.0 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        var idx = (y * w + x) * 4;
+        dst[idx]     = Math.max(0, Math.min(255, Math.floor((-dx * inv * 0.5 + 0.5) * 255)));
+        dst[idx + 1] = Math.max(0, Math.min(255, Math.floor((-dy * inv * 0.5 + 0.5) * 255)));
+        dst[idx + 2] = Math.max(0, Math.min(255, Math.floor((dz * inv * 0.5 + 0.5) * 255)));
+        dst[idx + 3] = 255;
+      }
+    }
+    dstCtx.putImageData(dstImg, 0, 0);
+    return finishTex(dstCanvas, rx, ry, false);
+  }
+
   /* ------------------------------------------------------------------------
      1. 工业混凝土墙（Color + Bump + Roughness PBR 材质套装）
      ------------------------------------------------------------------------ */
@@ -97,6 +141,18 @@
       ctx.stroke();
     });
 
+    // 底部与顶部烘焙环境光遮蔽（AO 暗角污渍，显著强化墙体体积感）
+    var aoBot = g.createLinearGradient(0, 440, 0, 512);
+    aoBot.addColorStop(0, 'rgba(0,0,0,0)');
+    aoBot.addColorStop(1, 'rgba(3,6,9,0.55)');
+    g.fillStyle = aoBot;
+    g.fillRect(0, 440, 512, 72);
+    var aoTop = g.createLinearGradient(0, 0, 0, 58);
+    aoTop.addColorStop(0, 'rgba(3,6,9,0.45)');
+    aoTop.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aoTop;
+    g.fillRect(0, 0, 512, 58);
+
     // 细警示黄腰线
     g.fillStyle = 'rgba(204, 150, 16, 0.55)';
     g.fillRect(0, 308, 512, 6);
@@ -104,6 +160,7 @@
     cache[key] = {
       map: finishTex(cCol, rx, ry, true),
       bumpMap: finishTex(cBmp, rx, ry, false),
+      normalMap: heightCanvasToNormalTex(cBmp, rx, ry, 2.5),
       roughnessMap: finishTex(cRgh, rx, ry, false)
     };
     return cache[key];
@@ -168,13 +225,14 @@
     cache[key] = {
       map: finishTex(cCol, rx, ry, true),
       bumpMap: finishTex(cBmp, rx, ry, false),
+      normalMap: heightCanvasToNormalTex(cBmp, rx, ry, 2.2),
       roughnessMap: finishTex(cRgh, rx, ry, false)
     };
     return cache[key];
   }
 
   /* ------------------------------------------------------------------------
-     3. 工业防滑钢格栅地板（Color + Bump + Roughness）
+     3. 工业防滑钢格栅地板（Color + Normal + Roughness）
      ------------------------------------------------------------------------ */
   function createMetalGrateSet(rx, ry) {
     var key = 'grateSet_' + rx + '_' + ry;
@@ -219,13 +277,14 @@
     cache[key] = {
       map: finishTex(cCol, rx, ry, true),
       bumpMap: finishTex(cBmp, rx, ry, false),
+      normalMap: heightCanvasToNormalTex(cBmp, rx, ry, 3.2),
       roughnessMap: finishTex(cRgh, rx, ry, false)
     };
     return cache[key];
   }
 
   /* ------------------------------------------------------------------------
-     4. 室水泥/环氧地坪（Color + Bump + Roughness）
+     4. 室水泥/环氧地坪（Color + Normal + Roughness）
      ------------------------------------------------------------------------ */
   function createConcreteFloorSet(rx, ry) {
     var key = 'cfloorSet_' + rx + '_' + ry;
@@ -282,13 +341,14 @@
     cache[key] = {
       map: finishTex(cCol, rx, ry, true),
       bumpMap: finishTex(cBmp, rx, ry, false),
+      normalMap: heightCanvasToNormalTex(cBmp, rx, ry, 2.1),
       roughnessMap: finishTex(cRgh, rx, ry, false)
     };
     return cache[key];
   }
 
   /* ------------------------------------------------------------------------
-     5. 雨夜厂区潮湿反光沥青（真镜面水洼 RoughnessMap！）
+     5. 雨夜厂区潮湿反光沥青（真镜面水洼 RoughnessMap + NormalMap！）
      ------------------------------------------------------------------------ */
   function createWetAsphaltSet(rx, ry) {
     var key = 'asphaltSet_' + rx + '_' + ry;
@@ -343,6 +403,7 @@
     cache[key] = {
       map: finishTex(cCol, rx, ry, true),
       bumpMap: finishTex(cBmp, rx, ry, false),
+      normalMap: heightCanvasToNormalTex(cBmp, rx, ry, 2.4),
       roughnessMap: finishTex(cRgh, rx, ry, false)
     };
     return cache[key];
@@ -843,6 +904,313 @@
     return cache.softGlowSprite;
   }
 
+  /* ------------------------------------------------------------------------
+     9. 全场景 3A 写实 PBR 工业纹理套装（告别纯色方块：烤漆铆钉钢板 / 压型顶棚 / 锈蚀工字钢 / 316L拉丝焊缝不锈钢 / 磨砂警示条纹）
+     ------------------------------------------------------------------------ */
+  function createPaintedSteelSet(baseHex, rx, ry) {
+    var key = 'psteel_' + baseHex + '_' + (rx || 1) + '_' + (ry || 1);
+    if (cache[key]) return cache[key];
+    var sz = 256;
+    var cCol = makeCanvas(sz, sz); var g = cCol.getContext('2d');
+    var cBmp = makeCanvas(sz, sz); var gb = cBmp.getContext('2d');
+    var cRgh = makeCanvas(sz, sz); var gr = cRgh.getContext('2d');
+
+    g.fillStyle = baseHex || '#202e38';
+    g.fillRect(0, 0, sz, sz);
+    gb.fillStyle = '#808080';
+    gb.fillRect(0, 0, sz, sz);
+    gr.fillStyle = '#787878';
+    gr.fillRect(0, 0, sz, sz);
+
+    // 柔和工业做旧脏迹与喷漆细粒
+    for (var i = 0; i < 1600; i++) {
+      var x = Math.random() * sz;
+      var y = Math.random() * sz;
+      var hi = Math.random() > 0.5;
+      g.fillStyle = hi ? 'rgba(215,232,245,0.045)' : 'rgba(4,8,12,0.09)';
+      g.fillRect(x, y, 2, 2);
+      gb.fillStyle = hi ? 'rgba(155,155,155,0.22)' : 'rgba(95,95,95,0.22)';
+      gb.fillRect(x, y, 2, 2);
+    }
+
+    // 边缘磨损金属划痕（高反光露底金属，显著增加 3A 质感！）
+    for (var sc = 0; sc < 24; sc++) {
+      var sx = Math.random() * sz;
+      var sy = Math.random() * sz;
+      var sl = 8 + Math.random() * 28;
+      var ang = (Math.random() - 0.5) * 0.6;
+      g.strokeStyle = 'rgba(180,202,216,0.16)';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * sl, sy + Math.sin(ang) * sl); g.stroke();
+      gr.strokeStyle = 'rgba(32,32,32,0.65)';
+      gr.beginPath(); gr.moveTo(sx, sy); gr.lineTo(sx + Math.cos(ang) * sl, sy + Math.sin(ang) * sl); gr.stroke();
+    }
+
+    // 油污垂流与微微氧化锈斑
+    for (var d = 0; d < 8; d++) {
+      var dx = 16 + Math.random() * (sz - 32);
+      var dh = 40 + Math.random() * 110;
+      var grd = g.createLinearGradient(dx, 0, dx, dh);
+      grd.addColorStop(0, d % 2 === 0 ? 'rgba(12,16,20,0.28)' : 'rgba(92,42,18,0.18)');
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd;
+      g.fillRect(dx, 0, 4 + Math.random() * 6, dh);
+    }
+
+    // 机箱拼接凹缝 + 倒角高光边（AO + Edge Wear）
+    g.strokeStyle = 'rgba(4,8,12,0.72)';
+    g.lineWidth = 4;
+    g.strokeRect(4, 4, sz - 8, sz - 8);
+    g.strokeStyle = 'rgba(205,225,238,0.14)';
+    g.lineWidth = 1.5;
+    g.strokeRect(8, 8, sz - 16, sz - 16);
+
+    gb.strokeStyle = '#222222';
+    gb.lineWidth = 5;
+    gb.strokeRect(4, 4, sz - 8, sz - 8);
+    gb.strokeStyle = '#c8c8c8';
+    gb.lineWidth = 2;
+    gb.strokeRect(8, 8, sz - 16, sz - 16);
+
+    // 四角与中边六角工业铆钉凸起
+    var bolts = [[16,16],[sz-16,16],[16,sz-16],[sz-16,sz-16],[sz/2,16],[sz/2,sz-16],[16,sz/2],[sz-16,sz/2]];
+    bolts.forEach(function (pt) {
+      g.fillStyle = 'rgba(195,212,224,0.34)';
+      g.beginPath(); g.arc(pt[0], pt[1], 3.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(5,10,14,0.65)';
+      g.lineWidth = 1;
+      g.stroke();
+      gb.fillStyle = '#f2f2f2';
+      gb.beginPath(); gb.arc(pt[0], pt[1], 3.4, 0, Math.PI * 2); gb.fill();
+    });
+
+    cache[key] = {
+      map: finishTex(cCol, rx || 1, ry || 1, true),
+      normalMap: heightCanvasToNormalTex(cBmp, rx || 1, ry || 1, 2.6),
+      roughnessMap: finishTex(cRgh, rx || 1, ry || 1, false)
+    };
+    return cache[key];
+  }
+
+  function createIndustrialCeilingSet(rx, ry) {
+    var key = 'ceilSet_' + (rx || 3) + '_' + (ry || 3);
+    if (cache[key]) return cache[key];
+    var sz = 256;
+    var cCol = makeCanvas(sz, sz); var g = cCol.getContext('2d');
+    var cBmp = makeCanvas(sz, sz); var gb = cBmp.getContext('2d');
+    var cRgh = makeCanvas(sz, sz); var gr = cRgh.getContext('2d');
+
+    g.fillStyle = '#111a21';
+    g.fillRect(0, 0, sz, sz);
+    gb.fillStyle = '#707070';
+    gb.fillRect(0, 0, sz, sz);
+    gr.fillStyle = '#b4b4b4';
+    gr.fillRect(0, 0, sz, sz);
+
+    // 压型钢板/混凝土肋槽纹理
+    for (var x = 0; x < sz; x += 32) {
+      g.fillStyle = '#19252e';
+      g.fillRect(x + 4, 0, 18, sz);
+      g.fillStyle = '#090f14';
+      g.fillRect(x, 0, 4, sz);
+      gb.fillStyle = '#d4d4d4';
+      gb.fillRect(x + 5, 0, 16, sz);
+      gb.fillStyle = '#242424';
+      gb.fillRect(x, 0, 4, sz);
+      gr.fillStyle = '#7e7e7e';
+      gr.fillRect(x + 5, 0, 16, sz);
+    }
+    // 横向吊顶接缝与水渍
+    g.strokeStyle = 'rgba(3,6,9,0.85)';
+    g.lineWidth = 4;
+    g.beginPath(); g.moveTo(0, 128); g.lineTo(sz, 128); g.stroke();
+    gb.strokeStyle = '#161616';
+    gb.lineWidth = 5;
+    gb.beginPath(); gb.moveTo(0, 128); gb.lineTo(sz, 128); gb.stroke();
+
+    for (var n = 0; n < 1400; n++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(140,170,190,0.04)' : 'rgba(0,0,0,0.12)';
+      g.fillRect(Math.random() * sz, Math.random() * sz, 2, 2);
+    }
+
+    cache[key] = {
+      map: finishTex(cCol, rx || 3, ry || 3, true),
+      normalMap: heightCanvasToNormalTex(cBmp, rx || 3, ry || 3, 2.8),
+      roughnessMap: finishTex(cRgh, rx || 3, ry || 3, false)
+    };
+    return cache[key];
+  }
+
+  function createRustedBeamSet(rx, ry) {
+    var key = 'rbeam_' + (rx || 1) + '_' + (ry || 1);
+    if (cache[key]) return cache[key];
+    var sz = 256;
+    var cCol = makeCanvas(sz, sz); var g = cCol.getContext('2d');
+    var cBmp = makeCanvas(sz, sz); var gb = cBmp.getContext('2d');
+    var cRgh = makeCanvas(sz, sz); var gr = cRgh.getContext('2d');
+
+    g.fillStyle = '#1d2831';
+    g.fillRect(0, 0, sz, sz);
+    gb.fillStyle = '#808080';
+    gb.fillRect(0, 0, sz, sz);
+    gr.fillStyle = '#686868';
+    gr.fillRect(0, 0, sz, sz);
+
+    // 铸铁细孔 + 局部红褐色氧化锈斑（高粗糙度哑光锈面 vs 光滑钢面对比）
+    for (var i = 0; i < 2200; i++) {
+      var x = Math.random() * sz;
+      var y = Math.random() * sz;
+      var hi = Math.random() > 0.5;
+      g.fillStyle = hi ? 'rgba(170,195,212,0.06)' : 'rgba(6,10,14,0.14)';
+      g.fillRect(x, y, 2, 2);
+      gb.fillStyle = hi ? 'rgba(175,175,175,0.28)' : 'rgba(75,75,75,0.28)';
+      gb.fillRect(x, y, 2, 2);
+    }
+    for (var r = 0; r < 14; r++) {
+      var rxp = Math.random() * sz;
+      var ryp = Math.random() * sz;
+      var rad = 12 + Math.random() * 28;
+      var grd = g.createRadialGradient(rxp, ryp, 2, rxp, ryp, rad);
+      grd.addColorStop(0, 'rgba(116, 48, 22, 0.34)');
+      grd.addColorStop(1, 'rgba(116, 48, 22, 0)');
+      g.fillStyle = grd;
+      g.beginPath(); g.arc(rxp, ryp, rad, 0, Math.PI * 2); g.fill();
+
+      gr.fillStyle = 'rgba(225,225,225,0.45)';
+      gr.beginPath(); gr.arc(rxp, ryp, rad * 0.7, 0, Math.PI * 2); gr.fill();
+    }
+    // 钢结构法兰拼接线与螺栓排
+    g.fillStyle = 'rgba(5,9,12,0.75)';
+    g.fillRect(0, 126, sz, 4);
+    gb.fillStyle = '#1e1e1e';
+    gb.fillRect(0, 126, sz, 4);
+    for (var bx = 24; bx < sz; bx += 42) {
+      gb.fillStyle = '#eeeeee';
+      gb.beginPath(); gb.arc(bx, 114, 3.2, 0, Math.PI * 2); gb.fill();
+      gb.beginPath(); gb.arc(bx, 142, 3.2, 0, Math.PI * 2); gb.fill();
+      g.fillStyle = 'rgba(190,210,224,0.35)';
+      g.beginPath(); g.arc(bx, 114, 3.0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(bx, 142, 3.0, 0, Math.PI * 2); g.fill();
+    }
+
+    cache[key] = {
+      map: finishTex(cCol, rx || 1, ry || 1, true),
+      normalMap: heightCanvasToNormalTex(cBmp, rx || 1, ry || 1, 2.9),
+      roughnessMap: finishTex(cRgh, rx || 1, ry || 1, false)
+    };
+    return cache[key];
+  }
+
+  function createBrushedStainlessSet(rx, ry) {
+    var key = 'stainless_' + (rx || 2) + '_' + (ry || 2);
+    if (cache[key]) return cache[key];
+    var sz = 256;
+    var cCol = makeCanvas(sz, sz); var g = cCol.getContext('2d');
+    var cBmp = makeCanvas(sz, sz); var gb = cBmp.getContext('2d');
+    var cRgh = makeCanvas(sz, sz); var gr = cRgh.getContext('2d');
+
+    g.fillStyle = '#9bb2bf';
+    g.fillRect(0, 0, sz, sz);
+    gb.fillStyle = '#808080';
+    gb.fillRect(0, 0, sz, sz);
+    gr.fillStyle = '#484848'; // 光洁金属高反光
+    gr.fillRect(0, 0, sz, sz);
+
+    // 高密水平拉丝纹路
+    for (var y = 0; y < sz; y++) {
+      var v = 138 + Math.floor(Math.random() * 38);
+      g.fillStyle = 'rgb(' + v + ',' + (v + 14) + ',' + (v + 24) + ')';
+      g.fillRect(0, y, sz, 1);
+      var bv = 108 + Math.floor(Math.random() * 44);
+      gb.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+      gb.fillRect(0, y, sz, 1);
+      var rv = 52 + Math.floor(Math.random() * 42);
+      gr.fillStyle = 'rgb(' + rv + ',' + rv + ',' + rv + ')';
+      gr.fillRect(0, y, sz, 1);
+    }
+
+    // 压力容器双环焊缝 + 微暗高温回火色带 + 铆钉
+    [84, 172].forEach(function (wy) {
+      g.fillStyle = 'rgba(32, 42, 48, 0.55)';
+      g.fillRect(0, wy - 2, sz, 5);
+      g.fillStyle = 'rgba(130, 96, 52, 0.16)';
+      g.fillRect(0, wy - 8, sz, 16);
+      gb.fillStyle = '#2a2a2a';
+      gb.fillRect(0, wy - 2, sz, 4);
+      gb.fillStyle = '#dcdcdc';
+      gb.fillRect(0, wy + 2, sz, 2);
+      gr.fillStyle = '#a8a8a8';
+      gr.fillRect(0, wy - 4, sz, 8);
+    });
+
+    cache[key] = {
+      map: finishTex(cCol, rx || 2, ry || 2, true),
+      normalMap: heightCanvasToNormalTex(cBmp, rx || 2, ry || 2, 2.2),
+      roughnessMap: finishTex(cRgh, rx || 2, ry || 2, false)
+    };
+    return cache[key];
+  }
+
+  function createHazardStripeSet(rx, ry) {
+    var key = 'hazSet_' + (rx || 3) + '_' + (ry || 1);
+    if (cache[key]) return cache[key];
+    var cCol = makeCanvas(256, 64); var g = cCol.getContext('2d');
+    var cBmp = makeCanvas(256, 64); var gb = cBmp.getContext('2d');
+    var cRgh = makeCanvas(256, 64); var gr = cRgh.getContext('2d');
+
+    g.fillStyle = '#cfa008';
+    g.fillRect(0, 0, 256, 64);
+    gb.fillStyle = '#929292';
+    gb.fillRect(0, 0, 256, 64);
+    gr.fillStyle = '#787878';
+    gr.fillRect(0, 0, 256, 64);
+
+    g.fillStyle = '#11161a';
+    gb.fillStyle = '#747474';
+    for (var x = -64; x < 320; x += 48) {
+      [g, gb].forEach(function (ctx) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0); ctx.lineTo(x + 24, 0);
+        ctx.lineTo(x - 16, 64); ctx.lineTo(x - 40, 64);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+    // 真实金属刮擦掉漆磨损与油渍
+    for (var i = 0; i < 650; i++) {
+      var sx = Math.random() * 256;
+      var sy = Math.random() * 64;
+      g.fillStyle = Math.random() > 0.72 ? 'rgba(175,192,204,0.22)' : 'rgba(0,0,0,0.16)';
+      g.fillRect(sx, sy, 3, 2);
+      gb.fillStyle = Math.random() > 0.5 ? 'rgba(40,40,40,0.35)' : 'rgba(200,200,200,0.2)';
+      gb.fillRect(sx, sy, 3, 2);
+      gr.fillStyle = Math.random() > 0.5 ? 'rgba(35,35,35,0.45)' : 'rgba(205,205,205,0.35)';
+      gr.fillRect(sx, sy, 4, 2);
+    }
+
+    cache[key] = {
+      map: finishTex(cCol, rx || 3, ry || 1, true),
+      normalMap: heightCanvasToNormalTex(cBmp, rx || 3, ry || 1, 2.0),
+      roughnessMap: finishTex(cRgh, rx || 3, ry || 1, false)
+    };
+    return cache[key];
+  }
+
+  function createLightBeamHaze() {
+    if (cache.lightBeamHaze) return cache.lightBeamHaze;
+    var c = makeCanvas(128, 128);
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, 128, 128);
+    var grd = g.createRadialGradient(64, 42, 4, 64, 68, 60);
+    grd.addColorStop(0, 'rgba(215, 242, 255, 0.34)');
+    grd.addColorStop(0.42, 'rgba(165, 222, 245, 0.12)');
+    grd.addColorStop(1, 'rgba(120, 200, 230, 0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 128, 128);
+    cache.lightBeamHaze = finishTex(c, 1, 1, true);
+    return cache.lightBeamHaze;
+  }
+
   Sector7.Textures3D = {
     setMaxAnisotropy: setMaxAnisotropy,
     concreteWallSet: createConcreteWallSet,
@@ -852,6 +1220,12 @@
     wetAsphaltSet: createWetAsphaltSet,
     brushedMetalBump: createBrushedMetalBump,
     hazardStripe: createHazardStripe,
+    hazardStripeSet: createHazardStripeSet,
+    paintedSteelSet: createPaintedSteelSet,
+    industrialCeilingSet: createIndustrialCeilingSet,
+    rustedBeamSet: createRustedBeamSet,
+    brushedStainlessSet: createBrushedStainlessSet,
+    lightBeamHaze: createLightBeamHaze,
     windsockStripe: createWindsockStripe,
     crtScreen: createCrtScreen,
     pressureDial: createPressureDial,
