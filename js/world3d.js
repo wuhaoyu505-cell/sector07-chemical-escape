@@ -1308,11 +1308,11 @@
       dyn.windsockSegments.push(seg);
     }
     mastGroup.add(sockPivot);
-    addSign(mastGroup, '高杆风向标（西北风→）', '风向指示 · 观测风袋', '#1c1204', '#f97316', 2.25, 0.64, 0, 2.3, 0.22, 0);
+    addSign(mastGroup, '高杆气象风向标', '请自行观测风袋指向', '#1c1204', '#d97706', 2.25, 0.64, 0, 2.3, 0.22, 0);
     scene.add(mastGroup);
     tagInteractable(mastGroup, 'r4_windsock', '红白风向标', 'room4', new THREE.Vector3(0.4, 3.2, -40.5 + Z_SHIFT));
 
-    // 2. 左侧西北方上风向高地平台与可攀爬钢制楼梯 (r4_upwind)
+    // 2. 左侧西北侧高架平台与可攀爬钢制楼梯（采用中性工业灯色，不直接绿色剧透！）(r4_upwind)
     var upwindGroup = new THREE.Group();
     var deckMat = makePbrMat(T.concreteFloorSet(2, 3), { bumpScale: 0.035, roughness: 0.78, metalness: 0.16 });
     upwindGroup.add(makeBox(4.0, 2.35, 6.2, deckMat, -10.3, 1.175, -42.4 + Z_SHIFT, true, true));
@@ -1327,17 +1327,17 @@
       upwindGroup.add(rail);
     });
     upwindGroup.add(makeBox(0.12, 1.5, 0.12, steel, -8.45, 3.1, -40.5 + Z_SHIFT, true, true));
-    dyn.upwindBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshBasicMaterial({ color: 0x2ee59d }));
+    dyn.upwindBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 16), new THREE.MeshBasicMaterial({ color: 0xeab308 }));
     dyn.upwindBeacon.position.set(-8.45, 3.92, -40.5 + Z_SHIFT);
     upwindGroup.add(dyn.upwindBeacon);
-    var gLight = new THREE.PointLight(0x2ee59d, 1.8, 13.5, 1.5);
+    var gLight = new THREE.PointLight(0xd9a441, 1.15, 11.5, 1.7);
     gLight.position.set(-8.45, 3.95, -40.5 + Z_SHIFT);
     upwindGroup.add(gLight);
 
-    upwindGroup.add(makeBox(0.55, 1.38, 0.46, new THREE.MeshStandardMaterial({ color: 0x13542c, metalness: 0.45 }), -9.6, 3.04, -42.4 + Z_SHIFT, true, true));
-    addSign(upwindGroup, '西北高地应急集合点', '上风侧 · 高处安全区', '#041f14', '#2ee59d', 3.05, 0.92, -8.35, 3.28, -42.4 + Z_SHIFT, Math.PI / 2);
+    upwindGroup.add(makeBox(0.55, 1.38, 0.46, new THREE.MeshStandardMaterial({ color: 0x263540, metalness: 0.48 }), -9.6, 3.04, -42.4 + Z_SHIFT, true, true));
+    addSign(upwindGroup, '西北侧高架观测台', '露天高处 · 须攀爬钢梯', '#121a20', '#94a3b8', 3.05, 0.92, -8.35, 3.28, -42.4 + Z_SHIFT, Math.PI / 2);
     scene.add(upwindGroup);
-    tagInteractable(upwindGroup, 'r4_upwind', '西北高地平台', 'room4', new THREE.Vector3(-8.2, 3.2, -42.4 + Z_SHIFT));
+    tagInteractable(upwindGroup, 'r4_upwind', '西北高架平台', 'room4', new THREE.Vector3(-8.2, 3.2, -42.4 + Z_SHIFT));
 
     // 3. 中央前方地下综合管廊低洼入口 (r4_culvert)
     var culvGroup = new THREE.Group();
@@ -1347,12 +1347,12 @@
     culvGroup.add(makeBox(2.4, 0.52, 3.6, pitDark, 0, 0.26, 0, false, true));
     culvGroup.add(makeBox(0.14, 0.95, 3.85, hazard, -1.58, 0.65, 0, true, true));
     culvGroup.add(makeBox(0.14, 0.95, 3.85, hazard, 1.58, 0.65, 0, true, true));
-    var pitGlow = new THREE.PointLight(0x9ac445, 0.85, 6.5, 2.0);
+    var pitGlow = new THREE.PointLight(0x88a85a, 0.72, 6.2, 2.0);
     pitGlow.position.set(0, 0.8, 0);
     culvGroup.add(pitGlow);
-    addSign(culvGroup, '地下综合管廊入口', 'LOW-LYING CULVERT', '#1f1705', '#eab308', 2.45, 0.68, 0, 1.48, -1.9, 0);
+    addSign(culvGroup, '地下封闭综合管廊', '防风避雨 · 地下直通捷径', '#1a1a12', '#d4a438', 2.65, 0.72, 0, 1.48, -1.9, 0);
     scene.add(culvGroup);
-    tagInteractable(culvGroup, 'r4_culvert', '地下管廊捷径', 'room4', new THREE.Vector3(0, 1.25, -47.2 + Z_SHIFT));
+    tagInteractable(culvGroup, 'r4_culvert', '地下封闭管廊', 'room4', new THREE.Vector3(0, 1.25, -47.2 + Z_SHIFT));
 
     // 4. 右侧液氯储罐区与东南方厂区主大门 (r4_downwind)
     var downGroup = new THREE.Group();
@@ -1379,14 +1379,14 @@
     }
     downGroup.add(makeBox(0.16, 0.16, 4.65, steel, 2.2, 3.2, 0));
     downGroup.add(makeBox(0.16, 0.16, 4.65, steel, 2.2, 1.5, 0));
-    var clGlow = new THREE.PointLight(0xa3cf52, 1.15, 11, 1.8);
+    var clGlow = new THREE.PointLight(0x96b868, 0.88, 10, 1.8);
     clGlow.position.set(-0.5, 1.4, 0);
     downGroup.add(clGlow);
-    addSign(downGroup, '东南方厂区主大门', 'SOUTHEAST MAIN GATE', '#241205', '#f5a623', 2.85, 0.82, 1.9, 2.82, 0.5, -Math.PI / 2);
+    addSign(downGroup, '东南方厂区主大门', '常规撤离主通道 · 直通公路', '#1e1608', '#d99a2b', 2.95, 0.82, 1.9, 2.82, 0.5, -Math.PI / 2);
     scene.add(downGroup);
-    tagInteractable(downGroup, 'r4_downwind', '东南厂区大门', 'room4', new THREE.Vector3(10.5, 2.1, -43.5 + Z_SHIFT));
+    tagInteractable(downGroup, 'r4_downwind', '东南主大门（常规出口）', 'room4', new THREE.Vector3(10.5, 2.1, -43.5 + Z_SHIFT));
 
-    // 5. 低空漂浮黄绿色氯气雾粒子群
+    // 5. 低空漂浮黄绿色氯气雾粒子群（略微克制透明度，营造雨夜隐蔽毒雾感，不直接高光剧透）
     var clCount = 155;
     var clGeo = new THREE.BufferGeometry();
     var clPos = new Float32Array(clCount * 3);
@@ -1403,7 +1403,7 @@
     }
     clGeo.setAttribute('position', new THREE.BufferAttribute(clPos, 3));
     dyn.chlorinePoints = new THREE.Points(clGeo, new THREE.PointsMaterial({
-      color: 0xb7df62, size: 2.55, map: T.softParticle(), transparent: true, opacity: 0.36, depthWrite: false
+      color: 0xa6c46a, size: 2.5, map: T.softParticle(), transparent: true, opacity: 0.24, depthWrite: false
     }));
     dyn.chlorineBase = clBase;
     scene.add(dyn.chlorinePoints);

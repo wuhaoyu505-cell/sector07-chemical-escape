@@ -129,12 +129,12 @@
       index: 5,
       code: 'ROOM 05 / 05',
       title: '厂区夜间应急通道',
-      entryNarration: '已冲出室内车间！暴雨夜中，右侧储罐区有低空黄绿色氯气雾正在扩散。请先抬头观测高杆红白风向标并结合氯气密度特性，谨慎选择唯一安全撤离路线！',
+      entryNarration: '已冲出室内车间！暴雨夜中前方有三条通道：右侧是宽阔的东南主大门（日常通往公路），正前方是封闭避雨的地下管廊捷径，左侧是露天且需爬钢梯的高架平台。请先观测高杆风向标并结合《氯气 SDS》自主抉择！',
       hotspots: [
         { id: 'r4_windsock', label: '红白风向标', solvedWhen: function (s) { return s.flags.r4WindChecked; } },
-        { id: 'r4_upwind', label: '西北高地平台', solvedWhen: function (s) { return s.flags.escaped; } },
-        { id: 'r4_culvert', label: '地下管廊捷径' },
-        { id: 'r4_downwind', label: '东南厂区大门' }
+        { id: 'r4_upwind', label: '西北高架平台', solvedWhen: function (s) { return s.flags.escaped; } },
+        { id: 'r4_culvert', label: '地下封闭管廊' },
+        { id: 'r4_downwind', label: '东南主大门（常规出口）' }
       ],
       getHint: function (s) {
         if (!s.flags.r4WindChecked) {

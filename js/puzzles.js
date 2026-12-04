@@ -1082,23 +1082,35 @@
      ------------------------------------------------------------------------ */
   function openWindsockCloseup() {
     Sector7.State.setFlag('r4WindChecked', true);
+    var fails = Sector7.State.getPuzzleMistakes('r4_evac');
+    var hintBlock = fails >= 2
+      ? '<div class="two-fail-hint" style="width:100%;text-align:left;">' +
+        '  <strong>💡 已连续误判 ' + fails + ' 次 · 规程提示（GB 11984-2024）：</strong>' +
+        '  风袋被吹向屏幕右侧（东南），说明当前为<strong>西北风</strong>；氯气相对密度 ≈ 2.48（远重于空气），会顺风贴地流向右侧东南主大门，并大量沉降积聚在正前方低洼地下管廊！唯一安全撤离方向是沿左侧钢梯登上<strong>西北上风侧高架平台</strong>。' +
+        '</div>'
+      : '<div style="width:100%;padding:10px 12px;border-radius:5px;background:rgba(12,18,24,0.85);border:1px solid var(--border-steel);font-size:0.84rem;color:#c7d8e3;line-height:1.65;">' +
+        '  <div style="color:#f5b864;font-weight:700;margin-bottom:4px;">📻 厂区混乱对讲杂音（仅供参考，切勿盲从）：</div>' +
+        '  <div>• 老张：“雨太大了！右侧<strong>东南主大门</strong>平时就是厂区常规出口，路面宽阔能直冲公路，顺风跑还省力！”</div>' +
+        '  <div>• 小刘：“外面风吹得睁不开眼，要不钻进正前方<strong>封闭的地下综合管廊</strong>？密闭无风，应该能避开外面的雨雾吧……”</div>' +
+        '  <div style="margin-top:6px;color:var(--text-muted);font-size:0.78rem;">提示：本次不直接给出结论，请结合上方风袋摆向与「📁 文档 → 氯气 SDS」中的理化密度参数自主研判！</div>' +
+        '</div>';
+
     var html =
       '<div class="examine-stage">' +
       '  <div class="examine-svg-wrap">' +
-      '    <svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">' +
-      '      <rect x="8" y="8" width="284" height="164" rx="10" fill="#071117" stroke="#365366" stroke-width="2"/>' +
-      '      <line x1="72" y1="30" x2="72" y2="152" stroke="#9db4c2" stroke-width="5"/>' +
-      '      <polygon points="78,42 188,52 188,74 78,84" fill="#f97316"/>' +
-      '      <polygon points="106,44.5 132,47 132,79 106,81.5" fill="#f8fafc"/>' +
-      '      <polygon points="154,49 174,51 174,75 154,77" fill="#f8fafc"/>' +
-      '      <path d="M 92 108 H 236 M 224 98 L 242 108 L 224 118" fill="none" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/>' +
-      '      <text x="165" y="132" text-anchor="middle" fill="#ffd48a" font-size="12" font-weight="bold">风向：西北风 → 吹向东南（屏幕右侧）</text>' +
-      '      <text x="165" y="152" text-anchor="middle" fill="#a9d98e" font-size="11">氯气相对密度 ≈ 2.48（比空气重，贴地向右侧低处扩散）</text>' +
+      '    <svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg">' +
+      '      <rect x="8" y="8" width="284" height="154" rx="10" fill="#071117" stroke="#365366" stroke-width="2"/>' +
+      '      <line x1="72" y1="26" x2="72" y2="146" stroke="#9db4c2" stroke-width="5"/>' +
+      '      <polygon points="78,38 192,48 192,70 78,80" fill="#f97316"/>' +
+      '      <polygon points="106,40.5 132,43 132,75 106,77.5" fill="#f8fafc"/>' +
+      '      <polygon points="156,45 176,47 176,71 156,73" fill="#f8fafc"/>' +
+      '      <path d="M 96 106 H 236 M 224 96 L 242 106 L 224 116" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>' +
+      '      <text x="165" y="138" text-anchor="middle" fill="#cbd5e1" font-size="11.5">高杆红白风袋正朝屏幕右侧（东南方向）强烈摆动</text>' +
       '    </svg>' +
       '  </div>' +
-      '  <p style="font-size:0.9rem;color:#d6e7f0;text-align:center;">结论：右侧（东南方）为<strong>下风向毒气扩散区</strong>，中间地下管廊为<strong>低洼氯气沉积区</strong>；左侧（西北方）楼梯通往<strong>上风侧高地安全集合点</strong>！</p>' +
+      hintBlock +
       '</div>';
-    Sector7.UI.openModal('WIND OBSERVATION', '夜间厂区风向标观测结果', html);
+    Sector7.UI.openModal('WIND OBSERVATION', '夜间厂区风向标现场观测', html);
   }
 
   function openFinalEmergencyReport() {

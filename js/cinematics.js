@@ -476,8 +476,9 @@
     // === CG 1：房间 5 强闯东南方厂区主大门（下风向高浓度氯气羽流昏迷）===
     var zs = (Sector7.World3D && Sector7.World3D.Z_SHIFT) || -14.0;
     if (type === 'downwind_chlorine') {
-      recordIncidentPenalty(15, 'chlorine_evac');
-      setCaption('你冲向宽阔的东南方厂区主大门，却正顺着西北风走入低空氯气扩散羽流……');
+      var evacFails1 = Sector7.State.recordPuzzleMistake('r4_evac');
+      recordIncidentPenalty(15, evacFails1 >= 2 ? 'chlorine_evac' : null);
+      setCaption('你听信了“常规主大门路宽好跑”的直觉冲向东南大门，空气中突然涌来刺鼻气浪……');
       var faintPlayed = false;
 
       runScript(4200, function (t) {
@@ -492,7 +493,7 @@
           if (!faintPlayed) {
             faintPlayed = true;
             Sector7.Audio.collapseFaint();
-            setCaption('高浓度黄绿色氯气瞬间袭来，胸闷眩晕，视野失焦，身体不受控制地倒向地面……');
+            setCaption('强烈刺激性毒雾瞬间袭来，胸闷眩晕，视野失焦，身体不受控制地倒向地面……');
           }
           var d = easeInOut((t - 0.44) / 0.36);
           var y = lerp(1.65, 0.34, d);
@@ -501,17 +502,18 @@
           Sector7.Player3D.setCutscenePose(9.4 + d * 0.6, y, -43.2 + zs, -Math.PI / 2 + d * 0.25, pitch, roll);
         } else {
           els.blackout.classList.add('on');
-          setCaption('[生理失能] 已在东南下风向氯气羽流区昏迷，演练系统自动回溯存档……');
+          setCaption('[生理失能] 在东南主大门通道陷入昏迷，演练系统自动回溯存档……');
         }
       }, function () {
         showCheckpointDebrief({
           checkpointRoom: 'room4',
           penalty: 15,
-          knowledgeId: 'chlorine_evac',
-          badge: 'INCIDENT CG // 下风向氯气羽流中毒昏迷',
-          title: '误入东南下风向大门，吸入高浓度氯气昏迷',
-          story:
-            '你虽成功走到东南方主大门，但高杆红白风向标正被西北风吹向右侧（东南方）！顺风奔跑正好追着有毒氯气羽流吸入高浓度毒气，几秒内即失去行动能力。请回到厂区通道存档点，改为沿左侧楼梯撤至「西北上风侧高地平台」！',
+          knowledgeId: evacFails1 >= 2 ? 'chlorine_evac' : null,
+          badge: 'INCIDENT CG // 撤离路线失误导致昏迷',
+          title: '强闯东南方厂区主大门后吸入毒雾昏迷',
+          story: evacFails1 >= 2
+            ? '高杆红白风向标正被西北风吹向右侧（东南方）！顺风奔跑正好追着有毒氯气羽流吸入高浓度毒气；且氯气比空气重会沉积低洼处。请回到存档点，沿左侧钢梯撤至「西北上风侧高架平台」！'
+            : '尽管东南主大门平时是宽阔的常规出厂通道，但你在冲向大门的过程中遭遇了高浓度刺激性气浪迅速失能！本次不直接公布结论，请回到存档点仔细观察高杆风向标并查阅《氯气 SDS》重新抉择（累计误判 2 次将解锁详细规程结论）。',
           returnBtnText: '↺ 回到厂区通道存档点，重新选择撤离路线'
         });
       });
@@ -520,8 +522,9 @@
 
     // === CG 2：房间 5 钻入地下综合管廊捷径（低洼氯气沉积窒息昏迷）===
     if (type === 'culvert_chlorine') {
-      recordIncidentPenalty(15, 'chlorine_evac');
-      setCaption('你沿着台阶快步走入地下综合管廊捷径，低洼处弥漫着浓稠的黄绿色氯气……');
+      var evacFails2 = Sector7.State.recordPuzzleMistake('r4_evac');
+      recordIncidentPenalty(15, evacFails2 >= 2 ? 'chlorine_evac' : null);
+      setCaption('你沿着台阶快步走入看似避风避雨的地下封闭管廊，越往下走空气越显浑浊沉闷……');
       var faintPlayed2 = false;
 
       runScript(4200, function (t) {
@@ -536,7 +539,7 @@
           if (!faintPlayed2) {
             faintPlayed2 = true;
             Sector7.Audio.collapseFaint();
-            setCaption('氯气比空气重约 2.5 倍，地下管沟内毒气严重沉积缺氧！视线模糊，缓缓倒在台阶上……');
+            setCaption('地下管廊内异常憋闷刺鼻！视线迅速模糊发黑，身体缓缓倒在台阶上……');
           }
           var d = easeInOut((t - 0.45) / 0.35);
           var y2 = lerp(0.72, 0.2, d);
@@ -545,17 +548,18 @@
           Sector7.Player3D.setCutscenePose(0.25 * d, y2, -47.8 + zs - d * 0.4, -0.2 * d, pitch, roll);
         } else {
           els.blackout.classList.add('on');
-          setCaption('[生理失能] 已在地下低洼管廊氯气沉积区昏迷，演练系统自动回溯存档……');
+          setCaption('[生理失能] 在地下综合管廊内陷入昏迷，演练系统自动回溯存档……');
         }
       }, function () {
         showCheckpointDebrief({
           checkpointRoom: 'room4',
           penalty: 15,
-          knowledgeId: 'chlorine_evac',
-          badge: 'INCIDENT CG // 低洼地下管廊氯气沉积昏迷',
-          title: '进入地下综合管廊，遭遇氯气沉积缺氧昏迷',
-          story:
-            '液氯气化后相对蒸气密度高达 2.48（远重于空气），泄漏后会迅速沉降至地沟、地下室与地下管廊形成致命高浓度积聚区！切忌钻入低洼通道，请回到存档点向「上风侧 + 高处」撤离！',
+          knowledgeId: evacFails2 >= 2 ? 'chlorine_evac' : null,
+          badge: 'INCIDENT CG // 地下通道失能昏迷',
+          title: '钻入地下封闭管廊后缺氧中毒昏迷',
+          story: evacFails2 >= 2
+            ? '液氯气化后相对蒸气密度高达 2.48（远重于空气），泄漏后会迅速沉降至地沟、地下室与地下管廊形成致命高浓度积聚区！且东南主大门处于下风向，请回到存档点沿左侧钢梯撤至「西北上风侧高架平台」！'
+            : '虽然地下综合管廊看似密闭防风避雨，但进入台阶下方不久便出现严重窒息与中毒失能！本次不直接公布结论，请回到存档点重新查阅《氯气 SDS》中的蒸气密度并结合风向标独立判断（累计误判 2 次将解锁详细规程结论）。',
           returnBtnText: '↺ 回到厂区通道存档点，重新选择撤离路线'
         });
       });
