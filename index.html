@@ -135,6 +135,9 @@
           <button class="hud-btn desktop-only-btn" id="btnPointerLock" title="切换 FPS 鼠标锁定视角模式（按 Esc 退出）">
             <span class="hud-btn-icon">🔒</span><span class="hud-btn-label">锁视角</span>
           </button>
+          <button class="hud-btn" id="btnRoomGuide" title="重新查看本关新手大引导栏 (G)">
+            <span class="hud-btn-icon">📖</span><span class="hud-btn-label">引导</span>
+          </button>
           <button class="hud-btn" id="btnHint" title="呼叫应急对讲机提示 (H)">
             <span class="hud-btn-icon">📻</span><span class="hud-btn-label">提示</span>
           </button>
@@ -274,6 +277,29 @@
         <button class="modal-close" id="btnCloseModal" aria-label="关闭窗口">✕</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 3B. 双端每关进入时自动弹出的新手大引导栏（突脸简报 + 醒目关闭按钮） -->
+  <div class="modal-backdrop room-guide-backdrop" id="roomGuideBackdrop" hidden>
+    <div class="room-guide-modal" id="roomGuideModal" role="dialog" aria-modal="true" aria-labelledby="roomGuideTitle">
+      <div class="rg-header">
+        <div class="rg-head-left">
+          <div class="rg-stage-badge" id="roomGuideBadge">STAGE 01 / 05 · 本关新手引导</div>
+          <h2 class="rg-title" id="roomGuideTitle">第一关：中控值班室</h2>
+          <p class="rg-subtitle" id="roomGuideSubtitle">先查文档了解毒气 → 穿好合格呼吸防护 → 核验门禁离开中控室</p>
+        </div>
+        <button type="button" class="rg-close-btn" id="btnCloseRoomGuide" aria-label="关闭本关引导">
+          <span class="rg-close-x">✕</span><span class="rg-close-txt">关闭</span>
+        </button>
+      </div>
+      <div class="rg-body" id="roomGuideBody"></div>
+      <div class="rg-footer">
+        <span class="rg-footer-note">随时可点顶部「📖 引导」重看 · 找不到设备可留意场景浮动标牌</span>
+        <button type="button" class="btn btn-amber btn-lg rg-cta-btn" id="btnStartRoomAction">
+          ✓ 我明白了，关闭引导开始排查
+        </button>
+      </div>
     </div>
   </div>
 

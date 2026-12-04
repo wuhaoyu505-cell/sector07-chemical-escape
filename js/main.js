@@ -280,6 +280,14 @@
       });
     }
 
+    var btnRoomGuide = document.getElementById('btnRoomGuide');
+    if (btnRoomGuide) {
+      btnRoomGuide.addEventListener('click', function () {
+        Sector7.Audio.click();
+        Sector7.UI.showRoomGuide(Sector7.State.get().currentRoom, true);
+      });
+    }
+
     document.getElementById('btnHint').addEventListener('click', function () {
       Sector7.UI.openRadioHint();
     });
@@ -361,6 +369,31 @@
       }
     });
 
+    var btnCloseRoomGuide = document.getElementById('btnCloseRoomGuide');
+    if (btnCloseRoomGuide) {
+      btnCloseRoomGuide.addEventListener('click', function () {
+        Sector7.Audio.click();
+        Sector7.UI.closeRoomGuide();
+      });
+    }
+
+    var btnStartRoomAction = document.getElementById('btnStartRoomAction');
+    if (btnStartRoomAction) {
+      btnStartRoomAction.addEventListener('click', function () {
+        Sector7.Audio.click();
+        Sector7.UI.closeRoomGuide();
+      });
+    }
+
+    if (dom.roomGuideBackdrop) {
+      dom.roomGuideBackdrop.addEventListener('click', function (e) {
+        if (e.target === dom.roomGuideBackdrop) {
+          Sector7.Audio.click();
+          Sector7.UI.closeRoomGuide();
+        }
+      });
+    }
+
     document.getElementById('btnCloseKnowledge').addEventListener('click', function () {
       Sector7.Audio.click();
       Sector7.UI.closeKnowledgeCard();
@@ -387,6 +420,8 @@
       if (e.key === 'Escape') {
         if (!dom.knowledgeBackdrop.hidden) {
           Sector7.UI.closeKnowledgeCard();
+        } else if (dom.roomGuideBackdrop && !dom.roomGuideBackdrop.hidden) {
+          Sector7.UI.closeRoomGuide();
         } else if (!dom.modalBackdrop.hidden) {
           Sector7.UI.closeModal();
         }
@@ -405,6 +440,7 @@
 
       if (eventName === 'reset') {
         Sector7.UI.closeModal();
+        Sector7.UI.closeRoomGuide();
         Sector7.UI.closeKnowledgeCard();
         if (Sector7.Cinematics && Sector7.Cinematics.resetMaskVisual) {
           Sector7.Cinematics.resetMaskVisual();
@@ -417,11 +453,13 @@
         Sector7.UI.renderScene(false);
         var room = Sector7.ROOMS[state.currentRoom];
         Sector7.UI.setNarration(room.entryNarration, '', '[' + room.title + ']');
+        Sector7.UI.scheduleRoomGuide('room1', 120);
         return;
       }
 
       if (eventName === 'retry') {
         Sector7.UI.closeModal();
+        Sector7.UI.closeRoomGuide();
         Sector7.UI.closeKnowledgeCard();
         if (Sector7.Player3D) {
           Sector7.Player3D.teleportToRoom(state.currentRoom);
@@ -435,9 +473,11 @@
 
       if (eventName === 'roomChange') {
         Sector7.UI.closeModal();
+        Sector7.UI.closeRoomGuide();
         Sector7.UI.renderHud();
         Sector7.UI.renderInventory();
         Sector7.UI.renderScene(true, payload);
+        Sector7.UI.scheduleRoomGuide(payload || state.currentRoom, 320);
         return;
       }
 
@@ -446,6 +486,7 @@
         Sector7.UI.renderScene(false);
         var walkedRoom = Sector7.ROOMS[state.currentRoom];
         Sector7.UI.setNarration(walkedRoom.entryNarration, '', '[' + walkedRoom.title + ']');
+        Sector7.UI.scheduleRoomGuide(state.currentRoom, 90);
         return;
       }
 
@@ -477,6 +518,7 @@
 
       if (eventName === 'fail') {
         Sector7.UI.closeModal();
+        Sector7.UI.closeRoomGuide();
         Sector7.UI.closeKnowledgeCard();
         dom.failReason.textContent = '触发中止原因：' + payload.reasonTitle + '。演练已自动保护性暂停，可恢复安全状态直接从当前房间重试！';
         dom.failScreen.hidden = false;
@@ -485,6 +527,7 @@
 
       if (eventName === 'win') {
         Sector7.UI.closeModal();
+        Sector7.UI.closeRoomGuide();
         Sector7.UI.closeKnowledgeCard();
         Sector7.UI.renderHud();
         Sector7.UI.renderWinScreen();

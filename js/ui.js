@@ -54,6 +54,13 @@
       modalTitle: document.getElementById('modalTitle'),
       modalBody: document.getElementById('modalBody'),
 
+      roomGuideBackdrop: document.getElementById('roomGuideBackdrop'),
+      roomGuideModal: document.getElementById('roomGuideModal'),
+      roomGuideBadge: document.getElementById('roomGuideBadge'),
+      roomGuideTitle: document.getElementById('roomGuideTitle'),
+      roomGuideSubtitle: document.getElementById('roomGuideSubtitle'),
+      roomGuideBody: document.getElementById('roomGuideBody'),
+
       knowledgeBackdrop: document.getElementById('knowledgeBackdrop'),
       knowledgeModal: document.getElementById('knowledgeModal'),
       kmBadge: document.getElementById('kmBadge'),
@@ -343,6 +350,106 @@
     dom.knowledgeBackdrop.hidden = true;
   }
 
+  /* ------------------------------------------------------------------------
+     每关进入时双端新手大引导栏（突脸简报 + 醒目关闭按钮）
+     ------------------------------------------------------------------------ */
+  var roomGuideTimer = null;
+
+  function showRoomGuide(roomId, force) {
+    if (!dom.roomGuideBackdrop) return;
+    var s = Sector7.State.get();
+    var rid = roomId || s.currentRoom;
+    var room = Sector7.ROOMS[rid];
+    if (!room || !room.guide) return;
+
+    if (!force && Sector7.State.hasSeenRoomGuide && Sector7.State.hasSeenRoomGuide(rid)) {
+      return;
+    }
+    if (Sector7.State.markRoomGuideSeen) {
+      Sector7.State.markRoomGuideSeen(rid);
+    }
+
+    // 自动释放 FPS 鼠标锁定并收起手机端侧边抽屉，保证玩家可直接点击关闭按钮
+    if (document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    if (dom.narrationBar) dom.narrationBar.classList.remove('drawer-open');
+    var mobHintBtn = document.getElementById('btnMobileHintDrawer');
+    if (mobHintBtn) mobHintBtn.classList.remove('active');
+    var dockEl = document.querySelector('.tactical-dock');
+    if (dockEl) dockEl.classList.remove('bag-open');
+    var mobBagBtn = document.getElementById('btnMobileBagDrawer');
+    if (mobBagBtn) mobBagBtn.classList.remove('active');
+
+    var g = room.guide;
+    var stagePrefixMap = { room1: '第一关', room2: '第二关', room_hazmat: '第三关', room3: '第四关', room4: '第五关' };
+    dom.roomGuideBadge.textContent = g.stage || (room.code + ' · 本关新手引导');
+    dom.roomGuideTitle.textContent = (stagePrefixMap[rid] ? stagePrefixMap[rid] + '：' : '') + room.title;
+    dom.roomGuideSubtitle.textContent = g.subtitle || '';
+
+    var stepsHtml = (g.steps || []).map(function (st) {
+      return (
+        '<div class="rg-step-card">' +
+        '  <div class="rg-step-top">' +
+        '    <span class="rg-step-num">' + st.num + '</span>' +
+        '    <span class="rg-step-loc">' + st.loc + '</span>' +
+        '  </div>' +
+        '  <div class="rg-step-title">' + st.title + '</div>' +
+        '  <p class="rg-step-desc">' + st.desc + '</p>' +
+        '</div>'
+      );
+    }).join('');
+
+    dom.roomGuideBody.innerHTML =
+      '<div class="rg-situation">' +
+      '  <span class="rg-sit-tag">本关目标</span>' +
+      '  <span class="rg-sit-text">' + g.situation + '</span>' +
+      '</div>' +
+      '<div class="rg-steps-grid">' + stepsHtml + '</div>' +
+      '<div class="rg-controls-strip">' +
+      '  <span class="rg-ctrl-desktop"><strong>操作速览：</strong><code>WASD</code> 走动 · 按住鼠标拖动环顾 · 点击物体或按 <code>E</code> 交互 · <code>F</code> 手电 · <code>G</code> 重看引导</span>' +
+      '  <span class="rg-ctrl-mobile"><strong>操作速览：</strong>左下摇杆走动 · 滑屏环顾 · 点物体或右下 <code>⚡交互</code> · 左上 <code>🎒装备</code> · 顶部 <code>📖</code> 重看引导</span>' +
+      '</div>';
+
+    dom.roomGuideBackdrop.hidden = false;
+    if (dom.roomGuideModal) {
+      dom.roomGuideModal.classList.remove('rg-animate');
+      void dom.roomGuideModal.offsetWidth;
+      dom.roomGuideModal.classList.add('rg-animate');
+    }
+    if (Sector7.Audio && Sector7.Audio.click) {
+      Sector7.Audio.click();
+    }
+  }
+
+  function scheduleRoomGuide(roomId, delayMs) {
+    if (roomGuideTimer) {
+      clearTimeout(roomGuideTimer);
+      roomGuideTimer = null;
+    }
+    var s = Sector7.State.get();
+    if (!s.started || s.ended) return;
+    if (Sector7.State.hasSeenRoomGuide && Sector7.State.hasSeenRoomGuide(roomId)) return;
+    roomGuideTimer = setTimeout(function () {
+      roomGuideTimer = null;
+      var cur = Sector7.State.get();
+      if (!cur.started || cur.ended) return;
+      if (cur.currentRoom !== roomId) return;
+      if (Sector7.Cinematics && Sector7.Cinematics.isRunning && Sector7.Cinematics.isRunning()) return;
+      showRoomGuide(roomId, false);
+    }, delayMs || 0);
+  }
+
+  function closeRoomGuide() {
+    if (roomGuideTimer) {
+      clearTimeout(roomGuideTimer);
+      roomGuideTimer = null;
+    }
+    if (dom.roomGuideBackdrop) {
+      dom.roomGuideBackdrop.hidden = true;
+    }
+  }
+
   function openItemExamine(itemId) {
     var item = Sector7.ITEMS[itemId];
     if (!item) return;
@@ -539,6 +646,9 @@
     renderInventory: renderInventory,
     openModal: openModal,
     closeModal: closeModal,
+    showRoomGuide: showRoomGuide,
+    scheduleRoomGuide: scheduleRoomGuide,
+    closeRoomGuide: closeRoomGuide,
     showKnowledgeCard: showKnowledgeCard,
     closeKnowledgeCard: closeKnowledgeCard,
     openItemExamine: openItemExamine,

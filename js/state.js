@@ -31,6 +31,7 @@
       unreadFiles: 0,
       unlockedKnowledge: [], // 已解锁 knowledgeId[]
       showAllMarkers: true,
+      guidedRooms: {},      // 记录本局已自动弹出过新手大引导栏的房间 ID
 
       // 房间与谜题推进标志位（严格单调推进，杜绝软锁）
       flags: {
@@ -203,6 +204,13 @@
     toggleMarkers: function () {
       state.showAllMarkers = !state.showAllMarkers;
       emit('markers');
+    },
+    hasSeenRoomGuide: function (roomId) {
+      return !!(state.guidedRooms && state.guidedRooms[roomId]);
+    },
+    markRoomGuideSeen: function (roomId) {
+      if (!state.guidedRooms) state.guidedRooms = {};
+      if (roomId) state.guidedRooms[roomId] = true;
     },
     applyPenalty: function (amount, reasonTitle, detailText, knowledgeId) {
       state.mistakes += 1;

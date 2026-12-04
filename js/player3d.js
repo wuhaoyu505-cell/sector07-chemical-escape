@@ -49,6 +49,7 @@
     var dom = Sector7.UI.dom();
     if (!dom.titleScreen.hidden) return true;
     if (!dom.modalBackdrop.hidden) return true;
+    if (dom.roomGuideBackdrop && !dom.roomGuideBackdrop.hidden) return true;
     if (!dom.knowledgeBackdrop.hidden) return true;
     var cp = document.getElementById('checkpointBackdrop');
     if (cp && !cp.hidden) return true;
@@ -229,6 +230,10 @@
         toggleFlashlight();
       } else if (code === 'KeyH') {
         Sector7.UI.openRadioHint();
+      } else if (code === 'KeyG') {
+        if (Sector7.UI && Sector7.UI.showRoomGuide) {
+          Sector7.UI.showRoomGuide(Sector7.State.get().currentRoom, true);
+        }
       }
     });
 
