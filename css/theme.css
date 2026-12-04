@@ -68,7 +68,7 @@ button:disabled {
   display: none !important;
 }
 
-/* 轻微 CRT 扫描线氛围层 */
+/* 极微弱 CRT 氛围层（保留 3D PBR 写实画质通透度） */
 .crt-scanlines {
   position: fixed;
   inset: 0;
@@ -76,20 +76,20 @@ button:disabled {
   z-index: 900;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.018) 0px,
-    rgba(255, 255, 255, 0.018) 1px,
+    rgba(255, 255, 255, 0.005) 0px,
+    rgba(255, 255, 255, 0.005) 1px,
     transparent 1px,
-    transparent 3px
+    transparent 4px
   );
 }
 
-/* 警戒暗角（危险或犯错时短暂闪红，柔和不刺眼） */
+/* 警戒暗角（危险或犯错时短暂闪红，平时轻柔配合 WebGL 镜头暗角） */
 .danger-vignette {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 890;
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 0 68px rgba(0, 0, 0, 0.28);
   transition: box-shadow 0.35s ease;
 }
 
