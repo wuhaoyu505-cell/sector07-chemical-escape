@@ -180,26 +180,118 @@
   }
 
   /* ------------------------------------------------------------------------
-     1. 动作演出：第一人称穿戴 SCBA 防毒面罩（可见面罩扣合 + 气密嘶声 + 护目镜视界）
+     1. 动作演出：第一人称双手举戴 SCBA 防毒面罩（3.2 秒完整动作：双手托举 3D 面罩 -> 扣紧头带 -> 气密供气视界）
      ------------------------------------------------------------------------ */
   function playMaskDon(onDone) {
+    if (running) {
+      if (onDone) onDone();
+      return;
+    }
     var els = getEls();
     Sector7.Audio.maskDon();
-    if (els.mask) {
-      els.mask.classList.remove('equipped', 'donning');
-      // 强制重排以重新播放穿戴动画
-      void els.mask.offsetWidth;
-      els.mask.classList.add('donning');
-    }
-    setCaption('正在佩戴正压式空气呼吸器全面罩……气密检查正常，供气阀已开启！');
-    setTimeout(function () {
+    if (els.layer) els.layer.classList.add('active');
+    setCaption('双手举起 SCBA 正压式空气呼吸器全面罩，对准面部扣合……');
+
+    var pStart = Sector7.Player3D ? Sector7.Player3D.getPosition() : { x: 0, y: 1.65, z: 3.1 };
+    var startYaw = Sector7.Player3D ? Sector7.Player3D.getYaw() : 0;
+    var visorTriggered = false;
+
+    runScript(3200, function (t) {
+      if (Sector7.World3D && Sector7.World3D.setMaskDonProgress) {
+        Sector7.World3D.setMaskDonProgress(t);
+      }
+      // 模拟双手戴面罩时头部微微仰起、拉紧束带与气密深呼吸的自然体感微晃
+      var pitchLift = t < 0.44 ? (t / 0.44) * 0.14 : (t < 0.74 ? 0.14 : 0.14 * (1 - (t - 0.74) / 0.26));
+      var strapRoll = (t > 0.44 && t < 0.74) ? Math.sin((t - 0.44) * Math.PI * 6) * 0.025 : 0;
+      if (Sector7.Player3D && Sector7.Player3D.setCutscenePose) {
+        Sector7.Player3D.setCutscenePose(pStart.x, pStart.y, pStart.z, startYaw, -0.04 + pitchLift, strapRoll);
+      }
+
+      if (t >= 0.56 && !visorTriggered) {
+        visorTriggered = true;
+        setCaption('正在拉紧头带束紧气密圈……打开正压供气阀，气密测试正常！');
+        if (els.mask) {
+          els.mask.classList.remove('equipped', 'donning');
+          void els.mask.offsetWidth;
+          els.mask.classList.add('donning');
+        }
+      }
+    }, function () {
+      running = false;
+      if (Sector7.World3D && Sector7.World3D.setMaskDonProgress) {
+        Sector7.World3D.setMaskDonProgress(null);
+      }
       if (els.mask) {
         els.mask.classList.remove('donning');
         els.mask.classList.add('equipped');
       }
-      setCaption('');
+      if (Sector7.Player3D && Sector7.Player3D.setCutsceneActive) {
+        Sector7.Player3D.setCutsceneActive(false);
+      }
+      clearFx();
       if (onDone) onDone();
-    }, 1250);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     1B. 动作演出：重型防爆气密门液压滑开特写动画（绿灯亮起 + 门缝泄压白雾 + 门扇缓缓滑开）
+     ------------------------------------------------------------------------ */
+  function playDoorOpen(doorId, onDone) {
+    if (running) {
+      if (onDone) onDone();
+      return;
+    }
+    var zs = (Sector7.World3D && Sector7.World3D.Z_SHIFT) || -14.0;
+    var doorMap = {
+      r1_door: { doorZ: -5.5, camX: 0.4, camZ: -2.2, title: '中控室重型气密门液压解锁开启中……' },
+      r2_door: { doorZ: -19.5, camX: 0.2, camZ: -15.6, title: '反应釜区气闸滑门液压解锁开启中……' },
+      rh_door: { doorZ: -33.5, camX: 0.2, camZ: -29.6, title: 'Ex 防爆气密门解除闭锁，门扇正在滑开……' },
+      r3_door: { doorZ: -31.5 + zs, camX: 0.2, camZ: -27.8 + zs, title: '户外高压逃生门联锁解除，通道正在开启……' }
+    };
+    var cfg = doorMap[doorId];
+    if (!cfg) {
+      if (onDone) onDone();
+      return;
+    }
+
+    var els = getEls();
+    if (els.layer) els.layer.classList.add('active');
+    setCaption(cfg.title);
+    if (Sector7.Audio && Sector7.Audio.doorOpenHeavy) {
+      Sector7.Audio.doorOpenHeavy();
+    }
+    if (Sector7.World3D && Sector7.World3D.triggerDoorSteam) {
+      Sector7.World3D.triggerDoorSteam(cfg.doorZ);
+    }
+
+    var pStart = Sector7.Player3D.getPosition();
+    var startX = pStart.x;
+    var startY = pStart.y;
+    var startZ = pStart.z;
+    var startYaw = Sector7.Player3D.getYaw();
+    var targetYaw = Math.atan2(-(0 - cfg.camX), -(cfg.doorZ - cfg.camZ));
+    // 最短角差归一化避免镜头绕圈
+    var dYaw = targetYaw - startYaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    var endYaw = startYaw + dYaw;
+
+    runScript(1950, function (t) {
+      var u = easeInOut(Math.min(1, t / 0.36));
+      var cx = lerp(startX, cfg.camX, u);
+      var cz = lerp(startZ, cfg.camZ, u);
+      var cyaw = lerp(startYaw, endYaw, u);
+      // 液压门滑开时的轻微地面震动体感
+      var rumble = (t > 0.18 && t < 0.85) ? Math.sin(t * 75) * 0.006 : 0;
+      Sector7.Player3D.setCutscenePose(cx, startY + rumble, cz, cyaw, 0.04, rumble * 0.6);
+    }, function () {
+      running = false;
+      if (Sector7.Player3D && Sector7.Player3D.setCutsceneActive) {
+        Sector7.Player3D.setCutsceneActive(false);
+      }
+      clearFx();
+      if (onDone) onDone();
+    });
   }
 
   function resetMaskVisual() {
@@ -638,6 +730,7 @@
     playIntroStoryVideo: playIntroStoryVideo,
     stopIntroVideo: stopIntroVideo,
     playMaskDon: playMaskDon,
+    playDoorOpen: playDoorOpen,
     resetMaskVisual: resetMaskVisual,
     playExtinguishFire: playExtinguishFire,
     playWrenchTurn: playWrenchTurn,

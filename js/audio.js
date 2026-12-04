@@ -17,9 +17,10 @@
   var tracks = null;
   var targetVols = { bgm: 0, breath: 0, rain: 0 };
 
-  // 间歇电流声、远距应急警报脉冲与心跳计时器
+  // 间歇电流声、远距应急警报脉冲、人物自然咳嗽与心跳计时器
   var electricCooldown = 5.0;
   var klaxonCooldown = 9.0;
+  var coughCooldown = 16.0;
   var electricStopTimeout = null;
   var heartbeatTimer = 0;
 
@@ -291,6 +292,21 @@
       }
     }
 
+    // 6. 人物隔段时间轻微咳嗽（未戴 SCBA 或处于烟雾/微漏环境时略频繁，戴面罩后呈沉闷回声质感）
+    var cineBusy = Sector7.Cinematics && Sector7.Cinematics.isRunning && Sector7.Cinematics.isRunning();
+    if (!state.ended && !cineBusy) {
+      coughCooldown -= dt;
+      if (coughCooldown <= 0) {
+        Sector7.Audio.cough(!!state.flags.scbaEquipped);
+        if (Sector7.Player3D && Sector7.Player3D.triggerCoughJolt) {
+          Sector7.Player3D.triggerCoughJolt();
+        }
+        coughCooldown = state.flags.scbaEquipped
+          ? (24.0 + Math.random() * 14.0)
+          : (15.0 + Math.random() * 10.0);
+      }
+    }
+
     if (!state.ended && (level === 'caution' || level === 'danger')) {
       heartbeatTimer -= dt;
       if (heartbeatTimer <= 0) {
@@ -318,19 +334,66 @@
     startAmbience: startAmbience,
     updateAmbience: updateAmbience,
 
-    // 材质感知 3D 脚步声
+    // 材质感知 3D 脚步声 + 轻微厂房混凝土/金属空间回声（2 段衰减反射）
     footstep: function (roomId) {
       if (!masterEnabled) return;
-      if (roomId === 'room2') {
-        playNoise(0.06, 0.032, 1650, 'bandpass');
-        playTone(175 + Math.random() * 25, 0.05, 'triangle', 0.028, 90);
-      } else if (roomId === 'room4') {
-        playNoise(0.085, 0.042, 2200, 'highpass');
-        playTone(105, 0.05, 'sine', 0.025, 65);
-      } else {
-        playNoise(0.055, 0.026, 620, 'lowpass');
-        playTone(95 + Math.random() * 14, 0.055, 'sine', 0.035, 52);
+      function playStepTap(gainScale, freqScale) {
+        var gs = gainScale || 1.0;
+        var fs = freqScale || 1.0;
+        if (roomId === 'room2') {
+          playNoise(0.06, 0.032 * gs, 1650 * fs, 'bandpass');
+          playTone((175 + Math.random() * 25) * fs, 0.05, 'triangle', 0.028 * gs, 90 * fs);
+        } else if (roomId === 'room4') {
+          playNoise(0.085, 0.042 * gs, 2100 * fs, 'highpass');
+          playTone(105 * fs, 0.05, 'sine', 0.024 * gs, 65 * fs);
+        } else {
+          playNoise(0.055, 0.028 * gs, 620 * fs, 'lowpass');
+          playTone((95 + Math.random() * 14) * fs, 0.055, 'sine', 0.036 * gs, 52 * fs);
+        }
       }
+      playStepTap(1.0, 1.0);
+      // 室内混凝土与钢结构走廊叠加轻微双段空间回声
+      if (roomId !== 'room4') {
+        setTimeout(function () { if (masterEnabled) playStepTap(0.32, 0.78); }, 118);
+        setTimeout(function () { if (masterEnabled) playStepTap(0.14, 0.62); }, 238);
+      } else {
+        setTimeout(function () { if (masterEnabled) playStepTap(0.18, 0.72); }, 150);
+      }
+    },
+
+    // 人物自然克制的轻微干咳声（戴面罩时低通滤波呈面罩内沉闷听感）
+    cough: function (isMasked) {
+      if (!masterEnabled) return;
+      var cutoff = isMasked ? 520 : 880;
+      var vol = isMasked ? 0.045 : 0.062;
+      function singleBurst(delayMs, dur, pitchStart) {
+        setTimeout(function () {
+          if (!masterEnabled) return;
+          playNoise(dur, vol, cutoff, 'bandpass');
+          playTone(pitchStart, dur * 0.85, 'triangle', vol * 0.42, pitchStart * 0.56);
+        }, delayMs);
+      }
+      singleBurst(0, 0.11, isMasked ? 210 : 275);
+      singleBurst(175, 0.14, isMasked ? 185 : 240);
+    },
+
+    // 重型防爆气密门液压解锁与滑开音效（机械插销弹开 -> 气压泄放嘶声 -> 沉重钢门滑轨轰鸣）
+    doorOpenHeavy: function () {
+      if (!masterEnabled) return;
+      playTone(420, 0.09, 'square', 0.06, 210);
+      setTimeout(function () {
+        if (!masterEnabled) return;
+        playNoise(0.45, 0.085, 2200, 'bandpass'); // 气密泄压嘶声
+      }, 110);
+      setTimeout(function () {
+        if (!masterEnabled) return;
+        playTone(105, 1.25, 'sawtooth', 0.055, 58); // 液压钢门低沉滑开
+        playNoise(1.2, 0.065, 360, 'lowpass');
+      }, 280);
+      setTimeout(function () {
+        if (!masterEnabled) return;
+        playTone(88, 0.22, 'triangle', 0.075, 44); // 到位锁止闷响
+      }, 1520);
     },
 
     // 交互动作专属音效
@@ -344,10 +407,12 @@
     },
     maskDon: function () {
       if (!masterEnabled) return;
-      // 束带扣紧 -> 正压供气阀开启嘶声 -> 气密咔哒锁定
-      playNoise(0.28, 0.06, 650, 'lowpass');
-      setTimeout(function () { playNoise(0.55, 0.085, 1900, 'bandpass'); }, 260);
-      setTimeout(function () { playTone(520, 0.07, 'triangle', 0.09, 860); }, 720);
+      // 3.0 秒分阶段穿戴音效：双手举起面罩摩擦 -> 橡胶密封圈扣合 -> 头带拉紧 -> 正压供气阀嘶声 + 深吸气确认
+      playNoise(0.45, 0.05, 520, 'lowpass');
+      setTimeout(function () { if (masterEnabled) playNoise(0.38, 0.065, 780, 'bandpass'); }, 750);
+      setTimeout(function () { if (masterEnabled) playTone(460, 0.08, 'triangle', 0.075, 780); }, 1350);
+      setTimeout(function () { if (masterEnabled) playNoise(0.75, 0.09, 1850, 'bandpass'); }, 1550);
+      setTimeout(function () { if (masterEnabled) playNoise(0.55, 0.055, 420, 'lowpass'); }, 2350);
     },
     extinguishStream: function () {
       if (!masterEnabled) return;

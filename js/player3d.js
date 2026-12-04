@@ -15,6 +15,7 @@
   var pos = { x: 0, y: EYE_HEIGHT, z: 3.1 };
   var bobTimer = 0;
   var stepSoundCooldown = 0;
+  var coughJoltTimer = 0;
 
   var keys = {};
   var joyVec = { x: 0, y: 0 };
@@ -151,7 +152,8 @@
       if (curr.userData && curr.userData.hotspotId) {
         return {
           hotspotId: curr.userData.hotspotId,
-          label: curr.userData.label || curr.userData.hotspotId
+          label: curr.userData.label || curr.userData.hotspotId,
+          roomId: curr.userData.roomId || null
         };
       }
       curr = curr.parent;
@@ -163,13 +165,16 @@
     if (!raycaster || !cameraRef || !Sector7.World3D) return null;
     var interactables = Sector7.World3D.getInteractables();
     if (!interactables || interactables.length === 0) return null;
+    var st = Sector7.State ? Sector7.State.get() : null;
+    var curRoom = st ? st.currentRoom : 'room1';
 
     raycaster.setFromCamera(ndcVec, cameraRef);
     raycaster.far = maxDist || 11.5;
     var hits = raycaster.intersectObjects(interactables, true);
     for (var i = 0; i < hits.length; i++) {
       var info = findHotspotFromHit(hits[i].object);
-      if (info) {
+      // 严禁隔墙或跨房间瞄准/交互未进入或未解锁的下一房间道具！
+      if (info && (!info.roomId || info.roomId === curRoom)) {
         info.dist = hits[i].distance;
         return info;
       }
@@ -427,7 +432,15 @@
     pos.y += (targetY - pos.y) * Math.min(1, dt * 10);
 
     var bobOffset = moving ? Math.sin(bobTimer) * 0.045 : Math.sin(performance.now() * 0.0018) * 0.008;
+    var coughPitch = 0;
+    if (coughJoltTimer > 0) {
+      coughJoltTimer = Math.max(0, coughJoltTimer - dt);
+      coughPitch = -Math.sin(coughJoltTimer * Math.PI * 6.5) * 0.026 * (coughJoltTimer / 0.42);
+    }
     applyCameraPose(bobOffset);
+    if (coughPitch && cameraRef) {
+      cameraRef.rotation.x = pitch + coughPitch;
+    }
 
     // 自动检测跨门切换房间，实时同步 HUD 与对讲机上下文（传送过渡期内暂停检测避免竞态覆盖）
     if (performance.now() >= teleportLockUntil) {
@@ -509,6 +522,9 @@
       yaw = newYaw;
       if (typeof newPitch === 'number') pitch = newPitch;
       applyCameraPose(0);
+    },
+    triggerCoughJolt: function () {
+      coughJoltTimer = 0.42;
     },
     setCutsceneActive: function (flag) {
       cutsceneActive = !!flag;

@@ -7,13 +7,19 @@
   var Sector7 = (global.Sector7 = global.Sector7 || {});
 
   function createInitialState() {
+    var savedId = '';
+    if (Sector7.Leaderboard && Sector7.Leaderboard.getPlayerId) {
+      savedId = Sector7.Leaderboard.getPlayerId();
+    }
     return {
+      playerId: savedId || '匿名巡检员',
       started: false,
       ended: false,
       currentRoom: 'room1',
       unlockedRooms: ['room1'],
       safety: 100,          // 100~70 FINE, 69~35 CAUTION, 34~1 DANGER, 0 演练中止
       mistakes: 0,
+      puzzleMistakes: {},   // 每个谜题独立计数，错选 >= 2 次后再解锁详细提示
       hintsUsed: 0,
       elapsedSeconds: 0,
 
@@ -171,9 +177,24 @@
       emit('roomChange', roomId);
     },
     syncRoomWalkedIn: function (roomId) {
+      if (state.unlockedRooms.indexOf(roomId) === -1) return;
       if (state.currentRoom === roomId) return;
       state.currentRoom = roomId;
       emit('roomWalkIn', roomId);
+    },
+    setPlayerId: function (id) {
+      state.playerId = (id || '').trim() || '匿名巡检员';
+      emit('playerId', state.playerId);
+    },
+    recordPuzzleMistake: function (puzzleKey) {
+      if (!puzzleKey) return 0;
+      state.puzzleMistakes[puzzleKey] = (state.puzzleMistakes[puzzleKey] || 0) + 1;
+      state.lastPuzzleMistakeCount = state.puzzleMistakes[puzzleKey];
+      state.lastPuzzleMistakeAt = Date.now();
+      return state.puzzleMistakes[puzzleKey];
+    },
+    getPuzzleMistakes: function (puzzleKey) {
+      return (puzzleKey && state.puzzleMistakes[puzzleKey]) ? state.puzzleMistakes[puzzleKey] : 0;
     },
     setFlag: function (key, val) {
       state.flags[key] = val;
@@ -203,10 +224,21 @@
       }
     },
     completeEscape: function () {
+      if (state.flags.escaped) return;
       state.flags.escaped = true;
       state.ended = true;
       this.unlockKnowledge('chlorine_evac');
       stopTimer();
+      var grade = this.computeGrade();
+      if (Sector7.Leaderboard && Sector7.Leaderboard.addRecord) {
+        Sector7.Leaderboard.addRecord({
+          playerId: state.playerId || '匿名巡检员',
+          rank: grade.rank,
+          elapsedSeconds: state.elapsedSeconds,
+          safety: state.safety,
+          mistakes: state.mistakes
+        });
+      }
       Sector7.Audio.success();
       emit('win');
     },

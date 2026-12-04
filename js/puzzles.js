@@ -7,6 +7,46 @@
   var Sector7 = (global.Sector7 = global.Sector7 || {});
 
   /* ------------------------------------------------------------------------
+     跨房间访问守卫 + 错选 2 次后渐进提示辅助工具
+     ------------------------------------------------------------------------ */
+  function getHotspotOwnerRoom(hotspotId) {
+    if (!Sector7.ROOMS) return null;
+    var ids = Object.keys(Sector7.ROOMS);
+    for (var i = 0; i < ids.length; i++) {
+      var rm = Sector7.ROOMS[ids[i]];
+      if (rm && rm.hotspots) {
+        for (var j = 0; j < rm.hotspots.length; j++) {
+          if (rm.hotspots[j].id === hotspotId) return rm.id;
+        }
+      }
+    }
+    return null;
+  }
+
+  // 在任意谜题弹窗内：未错满 2 次时不泄露答案，错选 >= 2 次后自动展示温和规程提示栏
+  function updateTwoFailHint(el, puzzleKey, hintText) {
+    if (!el) return;
+    var cnt = Sector7.State.getPuzzleMistakes(puzzleKey);
+    if (cnt >= 2) {
+      el.hidden = false;
+      el.className = 'two-fail-hint';
+      el.innerHTML = '<strong>💡 已连续误选 ' + cnt + ' 次 · 规程提示：</strong>' + hintText;
+    } else {
+      el.hidden = true;
+      el.innerHTML = '';
+    }
+  }
+
+  // 解锁气密门时播放明显 3D 开门动画后再弹出知识卡
+  function triggerDoorUnlockSequence(doorId, afterFn) {
+    if (Sector7.Cinematics && Sector7.Cinematics.playDoorOpen) {
+      Sector7.Cinematics.playDoorOpen(doorId, afterFn);
+    } else if (afterFn) {
+      afterFn();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      GHS 菱形危险象形图 SVG 生成器（用于房间1 氯气 SDS 联锁核验）
      ------------------------------------------------------------------------ */
   function makeGhsSvg(iconText) {
@@ -30,7 +70,7 @@
 
     var wrap = document.createElement('div');
     wrap.innerHTML =
-      '<div class="puzzle-intro">柜内共有 3 套呼吸防护装备。请务必通过「检查细节」核对气瓶压力表（<strong>低于 24 MPa 严禁投入使用</strong>）与余压报警哨，再选择合规装备穿戴。</div>' +
+      '<div class="puzzle-intro">柜内共有 3 套呼吸防护装备。请通过「检查细节」核对气瓶状态与防护类型，再结合现场安全规程选择穿戴。</div>' +
       '<div class="choice-grid">' +
       '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">😷</span><span class="device-name">KN95 防尘口罩</span></div>' +
@@ -42,10 +82,10 @@
       '  </div>' +
       '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">🧯</span><span class="device-name">SCBA 呼吸器 (#A)</span></div>' +
-      '    <p class="device-desc">左侧挂架上的备用正压式空气呼吸器，气瓶表面略有磨损。</p>' +
+      '    <p class="device-desc">左侧挂架上的备用正压式空气呼吸器，配有全面罩与压力表。</p>' +
       '    <div class="device-actions">' +
       '      <button class="btn btn-sm btn-secondary" data-act="ex_a">🔍 检查表盘</button>' +
-      '      <button class="btn btn-sm btn-amber" data-act="wear_a">直接穿戴</button>' +
+      '      <button class="btn btn-sm btn-amber" data-act="wear_a">穿戴</button>' +
       '    </div>' +
       '  </div>' +
       '  <div class="device-card">' +
@@ -53,13 +93,17 @@
       '    <p class="device-desc">右侧应急位上的正压式空气呼吸器，配有全面罩与压力表。</p>' +
       '    <div class="device-actions">' +
       '      <button class="btn btn-sm btn-secondary" data-act="ex_b">🔍 检查表盘</button>' +
-      '      <button class="btn btn-sm btn-primary" data-act="wear_b">合规穿戴</button>' +
+      '      <button class="btn btn-sm btn-amber" data-act="wear_b">穿戴</button>' +
       '    </div>' +
       '  </div>' +
       '</div>' +
+      '<div id="ppeHintBox" hidden></div>' +
       '<div id="ppeInspectArea"></div>';
 
     var inspectArea = wrap.querySelector('#ppeInspectArea');
+    var ppeHintBox = wrap.querySelector('#ppeHintBox');
+    var ppeHintText = '有毒氯气泄漏严禁戴 KN95；SCBA 气瓶压力须高于 24 MPa（推荐 28–30 MPa 满压），请检查右侧 #B 表盘并测试 5.5 MPa 报警哨后再穿戴。';
+    updateTwoFailHint(ppeHintBox, 'r1_ppe', ppeHintText);
 
     function showInspectB() {
       var st = Sector7.State.get();
@@ -67,13 +111,13 @@
         '<div class="examine-stage" style="margin-top:8px;">' +
         '  <div class="examine-svg-wrap">' + Sector7.ItemSvgHelper.pressureGauge(29.0, true) + '</div>' +
         '  <div class="examine-specs">' +
-        '    <div class="spec-box"><span class="spec-label">气瓶当前读数</span><span class="spec-val ok">29.0 MPa（符合 28-30 MPa 满压）</span></div>' +
-        '    <div class="spec-box"><span class="spec-label">余压报警哨自检</span><span class="spec-val ' + (st.flags.scbaAlertTested ? 'ok' : 'warn') + '">' +
-        (st.flags.scbaAlertTested ? '✓ 5.5±0.5 MPa 哨音正常' : '尚未测试（请先点击自检）') + '</span></div>' +
+        '    <div class="spec-box"><span class="spec-label">气瓶当前读数</span><span class="spec-val">29.0 MPa（额定 30 MPa 碳纤维瓶）</span></div>' +
+        '    <div class="spec-box"><span class="spec-label">余压报警哨自检</span><span class="spec-val ' + (st.flags.scbaAlertTested ? '' : 'warn') + '">' +
+        (st.flags.scbaAlertTested ? '已测试（5.5±0.5 MPa 哨音正常）' : '尚未测试（请先点击自检）') + '</span></div>' +
         '  </div>' +
         '  <div style="display:flex;gap:10px;flex-wrap:wrap;">' +
         '    <button class="btn btn-secondary" id="btnTestWhistle">📣 缓慢泄压测试报警哨</button>' +
-        '    <button class="btn btn-primary" id="btnEquipBNow"' + (st.flags.scbaAlertTested ? '' : ' disabled') + '>🤿 确认合格并穿戴 SCBA #B</button>' +
+        '    <button class="btn btn-amber" id="btnEquipBNow"' + (st.flags.scbaAlertTested ? '' : ' disabled') + '>🤿 确认穿戴 SCBA #B</button>' +
         '  </div>' +
         '</div>';
 
@@ -111,9 +155,11 @@
       if (act === 'ex_n95') {
         inspectArea.innerHTML =
           '<div class="examine-stage" style="margin-top:8px;">' +
-          '  <p style="color:#ffb3b3;font-weight:700;">⚠ 检视结论：KN95 属于过滤式防颗粒物口罩，对氯气（Cl₂）等有毒气体与缺氧环境毫无防护能力！</p>' +
+          '  <p style="color:#d2e2ec;font-weight:600;">检视记录：KN95 颗粒物过滤式口罩，执行防尘标准，不含化学毒气过滤盒，非隔绝式供气呼吸器。</p>' +
           '</div>';
       } else if (act === 'wear_n95') {
+        Sector7.State.recordPuzzleMistake('r1_ppe');
+        updateTwoFailHint(ppeHintBox, 'r1_ppe', ppeHintText);
         Sector7.State.applyPenalty(
           15,
           '错误选用过滤式防尘口罩',
@@ -124,9 +170,11 @@
         inspectArea.innerHTML =
           '<div class="examine-stage" style="margin-top:8px;">' +
           '  <div class="examine-svg-wrap">' + Sector7.ItemSvgHelper.pressureGauge(19.0, false) + '</div>' +
-          '  <p style="color:#ff8c8c;font-size:0.88rem;font-weight:700;">⚠ 压力仅 19.0 MPa，已低于 24 MPa 安全使用红线，严禁投入应急作业！</p>' +
+          '  <p style="color:#d2e2ec;font-size:0.88rem;font-weight:600;">表盘读数：当前气瓶余压 19.0 MPa（额定工作压力 30 MPa）。</p>' +
           '</div>';
       } else if (act === 'wear_a') {
+        Sector7.State.recordPuzzleMistake('r1_ppe');
+        updateTwoFailHint(ppeHintBox, 'r1_ppe', ppeHintText);
         Sector7.State.applyPenalty(
           15,
           '强行使用欠压 SCBA 气瓶（19.0 MPa）',
@@ -183,10 +231,15 @@
       '  <br/><strong>安全联锁条件 2（SDS 危险特性核验）：</strong>对照中控台《氯气 SDS》，点选氯气（UN 1017）对应的 <strong>3 项 GHS 危险象形图</strong>。' +
       '</div>' +
       '<div class="ghs-grid" id="ghsGrid"></div>' +
+      '<div id="ghsHintBox" hidden></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
       '  <button class="btn btn-ghost btn-sm" id="btnQuickOpenSds">📁 查阅氯气 SDS 文档</button>' +
-      '  <button class="btn btn-primary" id="btnVerifyGhs"' + (s.flags.scbaEquipped ? '' : ' disabled') + '>验证并解除气密门封锁</button>' +
+      '  <button class="btn btn-amber" id="btnVerifyGhs"' + (s.flags.scbaEquipped ? '' : ' disabled') + '>验证并解除气密门封锁</button>' +
       '</div>';
+
+    var ghsHintBox = wrap.querySelector('#ghsHintBox');
+    var ghsHintText = '对照《氯气 SDS》（UN 1017）：氯气不燃、不爆、无辐射，对应「高压气体」「急性毒性」「氧化性气体」3 项象形图。';
+    updateTwoFailHint(ghsHintBox, 'r1_keypad', ghsHintText);
 
     var grid = wrap.querySelector('#ghsGrid');
     ghsList.forEach(function (g) {
@@ -214,19 +267,23 @@
         Sector7.State.setFlag('r1DoorUnlocked', true);
         Sector7.State.unlockRoom('room2');
         Sector7.State.unlockKnowledge('scba_sds');
-        Sector7.Audio.success();
         Sector7.UI.closeModal();
-        Sector7.UI.setNarration('联锁核验通过！气密门红灯转绿，通往「反应釜与配电区」的重型钢门已解锁！', 'success', '[封锁解除]');
-        Sector7.UI.showKnowledgeCard({
-          mode: 'success',
-          badge: '知识卡 #1 已解锁 · 防护与 SDS 核验通过',
-          knowledgeId: 'scba_sds'
+        Sector7.UI.setNarration('联锁核验通过！气密门红灯转绿，通往「反应釜与配电区」的重型钢门正在开启！', 'success', '[封锁解除]');
+        triggerDoorUnlockSequence('r1_door', function () {
+          Sector7.Audio.success();
+          Sector7.UI.showKnowledgeCard({
+            mode: 'success',
+            badge: '知识卡 #1 已解锁 · 防护与 SDS 核验通过',
+            knowledgeId: 'scba_sds'
+          });
         });
       } else {
+        Sector7.State.recordPuzzleMistake('r1_keypad');
+        updateTwoFailHint(ghsHintBox, 'r1_keypad', ghsHintText);
         Sector7.State.applyPenalty(
           10,
           '氯气 GHS 危险特性核验错误',
-          '氯气（UN 1017）本身并非易燃气体，也非爆炸品或放射性物质！请点击「📁 文档」核对《氯气 SDS》中的 3 项分类。安全值 -10%。',
+          '氯气（UN 1017）危险特性核验未通过！请点击「📁 文档」核对《氯气 SDS》中的 3 项分类。安全值 -10%。',
           'scba_sds'
         );
       }
@@ -275,16 +332,20 @@
       '  </div>' +
       '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">🧯</span><span class="device-name">ABC 磷酸铵盐干粉</span></div>' +
-      '    <p class="device-desc">手提式干粉灭火器，橡胶软管喷嘴，压力表位于绿色区域。</p>' +
+      '    <p class="device-desc">手提式干粉灭火器，配橡胶软管喷嘴，压力表指针正常。</p>' +
       '    <div class="device-actions">' +
       '      <button class="btn btn-sm btn-secondary" data-ext="ex_abc">🔍 检查细节</button>' +
-      '      <button class="btn btn-sm btn-primary" data-ext="use_abc">取用灭火</button>' +
+      '      <button class="btn btn-sm btn-amber" data-ext="use_abc">取用灭火</button>' +
       '    </div>' +
       '  </div>' +
       '</div>' +
+      '<div id="extHintBox" hidden></div>' +
       '<div id="extInspectArea"></div>';
 
     var area = wrap.querySelector('#extInspectArea');
+    var extHintBox = wrap.querySelector('#extHintBox');
+    var extHintText = 'E 类带电火灾严禁使用水枪、普通泡沫，且依据 GB 50140-2005 第 4.2.5 条严禁使用带导电金属喇叭喷筒的 #03 老旧 CO₂！请选用绝缘软管的 ABC 干粉灭火器。';
+    updateTwoFailHint(extHintBox, 'r2_extinguishers', extHintText);
 
     wrap.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-ext]');
@@ -301,6 +362,8 @@
       } else if (act === 'ex_abc') {
         area.innerHTML = '<div class="examine-stage" style="margin-top:8px;"><div class="examine-svg-wrap">' + Sector7.ItemSvgHelper.extinguisher('abc_powder') + '</div></div>';
       } else if (act === 'use_water' || act === 'use_foam' || act === 'use_co2') {
+        Sector7.State.recordPuzzleMistake('r2_extinguishers');
+        updateTwoFailHint(extHintBox, 'r2_extinguishers', extHintText);
         if (Sector7.Cinematics && Sector7.Cinematics.playCollapseCutscene) {
           Sector7.Cinematics.playCollapseCutscene('electric_shock');
         } else {
@@ -364,9 +427,13 @@
         '  <div class="tele-box"><span class="k">管路残余压力</span><span class="v ' + (cur >= 4 ? 'safe' : 'hot') + '">' + pressText + '</span></div>' +
         '</div>' +
         '<div class="loto-controls" id="lotoBtns"></div>' +
+        '<div id="lotoHintBox" hidden></div>' +
         '<div style="display:flex;justify-content:flex-start;">' +
         '  <button class="btn btn-ghost btn-sm" id="btnReadLotoSop">📁 查阅 LOTO 标准作业卡</button>' +
         '</div>';
+
+      var lotoHintBox = wrap.querySelector('#lotoHintBox');
+      updateTwoFailHint(lotoHintBox, 'r2_loto', '标准 LOTO 能量隔离五步顺序：① 通知并正常停机 → ② 拉下主断路器与进料阀 → ③ 加装个人安全锁与警示牌 → ④ 打开工艺泄压手轮至 0.0 MPa → ⑤ 零能量验证 (Try It)。');
 
       var btnArea = wrap.querySelector('#lotoBtns');
       controls.forEach(function (c) {
@@ -415,18 +482,22 @@
           Sector7.State.setFlag('r2LotoDone', true);
           Sector7.State.unlockRoom('room_hazmat');
           Sector7.State.unlockKnowledge('loto_isolation');
-          Sector7.Audio.success();
           Sector7.UI.closeModal();
-          Sector7.UI.setNarration('零能量验证通过并复位！故障泵组已安全隔离，前方通往「危化品分储与防爆库房（R3）」的气闸滑门现已解锁！', 'success', '[隔离完成]');
-          Sector7.UI.showKnowledgeCard({
-            mode: 'success',
-            badge: '知识卡 #3 已解锁 · LOTO 能量隔离完成',
-            knowledgeId: 'loto_isolation'
+          Sector7.UI.setNarration('零能量验证通过并复位！故障泵组已安全隔离，通往「危化品分储与防爆库房（R3）」的气闸滑门正在开启！', 'success', '[隔离完成]');
+          triggerDoorUnlockSequence('r2_door', function () {
+            Sector7.Audio.success();
+            Sector7.UI.showKnowledgeCard({
+              mode: 'success',
+              badge: '知识卡 #3 已解锁 · LOTO 能量隔离完成',
+              knowledgeId: 'loto_isolation'
+            });
           });
         } else {
           renderPanel();
         }
       } else {
+        Sector7.State.recordPuzzleMistake('r2_loto');
+        renderPanel();
         var errMap = {
           2: '设备尚在带负荷运转中直接拉断主断路器，会产生严重负荷电弧！请先按正常停机键。',
           3: '尚未停机并切断主电源/进料阀，不能在带能状态下直接上锁挂牌！',
@@ -491,10 +562,15 @@
       '    </select>' +
       '  </div>' +
       '</div>' +
+      '<div id="hazHintBox" hidden></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
       '  <button class="btn btn-ghost btn-sm" id="btnOpenHazSop">📁 查阅危化品配伍 SOP 卡</button>' +
-      '  <button class="btn btn-primary" id="btnConfirmCompat">确认执行安全隔离归位</button>' +
+      '  <button class="btn btn-amber" id="btnConfirmCompat">确认执行安全隔离归位</button>' +
       '</div>';
+
+    var hazHintBox = wrap.querySelector('#hazHintBox');
+    var hazHintText = '按 GB 15603-2022 禁忌配伍：浓硫酸 → 防腐强酸专用库位；丙酮 → 易燃液体防爆库位；金属钠 → 干燥独立分离储存室（第 5.9 条）。';
+    updateTwoFailHint(hazHintBox, 'rh_rack', hazHintText);
 
     wrap.querySelector('#btnOpenHazSop').addEventListener('click', function () {
       Sector7.Audio.click();
@@ -516,8 +592,10 @@
         Sector7.State.unlockKnowledge('hazmat_storage');
         Sector7.Audio.success();
         Sector7.UI.closeModal();
-        Sector7.UI.setNarration('危化品禁忌隔离归位完成！接下来请处理地面围堰内渗漏的金属钠（切忌用水！）。', 'success', '[配伍合规]');
+        Sector7.UI.setNarration('危化品禁忌隔离归位完成！接下来请处理地面围堰内渗漏的金属钠。', 'success', '[配伍合规]');
       } else {
+        Sector7.State.recordPuzzleMistake('rh_rack');
+        updateTwoFailHint(hazHintBox, 'rh_rack', hazHintText);
         var reason = v1 !== 'acid'
           ? '浓硫酸属于强酸，严禁与强碱或易燃有机物混存，否则将引发剧烈放热或碳化燃烧！'
           : v2 !== 'flam'
@@ -551,20 +629,28 @@
       '    <p class="device-desc">取普通二氧化碳灭火器朝暴露的活泼碱金属喷射。</p>' +
       '    <button class="btn btn-sm btn-amber" id="btnNaCo2">喷射 CO₂</button>' +
       '  </div>' +
-      '  <div class="device-card highlight-ok">' +
+      '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">🏜️</span><span class="device-name">铲取干燥黄沙（干砂）覆盖</span></div>' +
-      '    <p class="device-desc">从旁侧黄色消防干砂箱铲取绝对干燥的黄沙完全覆压窒息隔离。</p>' +
-      '    <button class="btn btn-sm btn-primary" id="btnNaSand">覆砂隔绝空气</button>' +
+      '    <p class="device-desc">从旁侧消防干砂箱铲取干燥黄沙覆盖隔离。</p>' +
+      '    <button class="btn btn-sm btn-amber" id="btnNaSand">覆砂隔绝空气</button>' +
       '  </div>' +
-      '</div>';
+      '</div>' +
+      '<div id="naHintBox" hidden></div>';
+
+    var naHintBox = wrap.querySelector('#naHintBox');
+    var naHintText = 'D 类活泼金属钠遇水会剧烈放氢爆燃，遇 CO₂ 也会继续剧烈燃烧！必须选用「干燥黄沙（干砂）」覆压窒息隔离。';
+    updateTwoFailHint(naHintBox, 'rh_spill', naHintText);
 
     wrap.querySelector('#btnNaWater').addEventListener('click', function () {
+      Sector7.State.recordPuzzleMistake('rh_spill');
       if (Sector7.Cinematics && Sector7.Cinematics.playCollapseCutscene) {
         Sector7.Cinematics.playCollapseCutscene('sodium_water_flash');
       }
     });
 
     wrap.querySelector('#btnNaCo2').addEventListener('click', function () {
+      Sector7.State.recordPuzzleMistake('rh_spill');
+      updateTwoFailHint(naHintBox, 'rh_spill', naHintText);
       Sector7.State.applyPenalty(
         10,
         'D 类金属钠火灾禁用普通 CO₂ 灭火器',
@@ -609,18 +695,22 @@
       '      <button class="btn btn-sm btn-amber" data-wr="use_steel">取用开栓</button>' +
       '    </div>' +
       '  </div>' +
-      '  <div class="device-card highlight-ok">' +
+      '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">🔧</span><span class="device-name">铍青铜防爆扳手 (Ex)</span></div>' +
-      '    <p class="device-desc">金铜色铜合金专用扳手，柄身刻有 Ex 无火花认证钢印。</p>' +
+      '    <p class="device-desc">金铜色铜合金专用扳手，柄身刻有 Ex 钢印。</p>' +
       '    <div class="device-actions">' +
       '      <button class="btn btn-sm btn-secondary" data-wr="ex_cu">🔍 检查材质</button>' +
-      '      <button class="btn btn-sm btn-primary" data-wr="use_cu">取用防爆工具</button>' +
+      '      <button class="btn btn-sm btn-amber" data-wr="use_cu">取用开栓</button>' +
       '    </div>' +
       '  </div>' +
       '</div>' +
+      '<div id="wrHintBox" hidden></div>' +
       '<div id="wrInspectArea"></div>';
 
     var area = wrap.querySelector('#wrInspectArea');
+    var wrHintBox = wrap.querySelector('#wrHintBox');
+    var wrHintText = '易燃蒸气 Ex 防爆区严禁铁器撞击产生火花（45# 高碳钢禁用），请选用金铜色的「铍青铜（Be-Cu）防爆扳手」。';
+    updateTwoFailHint(wrHintBox, 'rh_tools', wrHintText);
     wrap.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-wr]');
       if (!btn) return;
@@ -632,6 +722,7 @@
       } else if (act === 'ex_cu') {
         area.innerHTML = '<div class="examine-stage" style="margin-top:8px;"><div class="examine-svg-wrap">' + Sector7.ItemSvgHelper.wrench(true) + '</div></div>';
       } else if (act === 'use_steel') {
+        Sector7.State.recordPuzzleMistake('rh_tools');
         if (Sector7.Cinematics && Sector7.Cinematics.playCollapseCutscene) {
           Sector7.Cinematics.playCollapseCutscene('explosion_spark');
         }
@@ -693,12 +784,13 @@
       '    <p class="device-desc">不经过清水冲洗，直接用干燥棉布用力擦拭酸液。</p>' +
       '    <button class="btn btn-sm btn-amber" id="btnDeconWipe">直接干擦</button>' +
       '  </div>' +
-      '  <div class="device-card highlight-ok">' +
+      '  <div class="device-card">' +
       '    <div class="device-card-head"><span class="device-emoji">🚿</span><span class="device-name">启动应急喷淋持续冲洗</span></div>' +
-      '    <p class="device-desc">拉下绿黄色紧急冲淋拉杆，以大量流动清水持续稀释冲洗。</p>' +
-      '    <button class="btn btn-sm btn-primary" id="btnStartFlush">拉下喷淋拉杆</button>' +
+      '    <p class="device-desc">拉下紧急冲淋拉杆，以大量流动清水持续稀释冲洗。</p>' +
+      '    <button class="btn btn-sm btn-amber" id="btnStartFlush">拉下喷淋拉杆</button>' +
       '  </div>' +
       '</div>' +
+      '<div id="eyeHintBox" hidden></div>' +
       '<div class="flush-meter-wrap" id="flushBox" hidden>' +
       '  <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.86rem;">' +
       '    <span>应急流动清水连续冲洗计时（演练加速）</span>' +
@@ -711,7 +803,13 @@
       '  </div>' +
       '</div>';
 
+    var eyeHintBox = wrap.querySelector('#eyeHintBox');
+    var eyeHintText = '强酸溅洒严禁用强碱中和（放热二次灼伤）或干布猛擦，请拉下应急喷淋拉杆用大量流动清水持续冲洗满 15 分钟（GB 38144-2025）。';
+    updateTwoFailHint(eyeHintBox, 'r3_eyewash', eyeHintText);
+
     wrap.querySelector('#btnDeconAlkali').addEventListener('click', function () {
+      Sector7.State.recordPuzzleMistake('r3_eyewash');
+      updateTwoFailHint(eyeHintBox, 'r3_eyewash', eyeHintText);
       Sector7.State.applyPenalty(
         15,
         '严禁用强碱直接中和强酸灼伤',
@@ -721,6 +819,8 @@
     });
 
     wrap.querySelector('#btnDeconWipe').addEventListener('click', function () {
+      Sector7.State.recordPuzzleMistake('r3_eyewash');
+      updateTwoFailHint(eyeHintBox, 'r3_eyewash', eyeHintText);
       Sector7.State.applyPenalty(
         10,
         '禁止干布反复擦拭强酸残留',
@@ -754,17 +854,29 @@
           stopFlushTimer();
           Sector7.State.setFlag('r3DeconDone', true);
           Sector7.State.unlockKnowledge('decon_eyewash');
-          if (Sector7.State.get().flags.r3GasPassed) {
+          var bothReady = Sector7.State.get().flags.r3GasPassed;
+          if (bothReady) {
             Sector7.State.unlockRoom('room4');
           }
-          Sector7.Audio.success();
           Sector7.UI.closeModal();
-          Sector7.UI.setNarration('已完成 ≥ 15 分钟流动清水持续冲洗，酸液彻底稀释清除！请继续完成气闸室通风与气体检测。', 'success', '[洗消达标]');
-          Sector7.UI.showKnowledgeCard({
-            mode: 'success',
-            badge: '知识卡 #6 已解锁 · 15 分钟应急冲洗完成',
-            knowledgeId: 'decon_eyewash'
-          });
+          Sector7.UI.setNarration(
+            bothReady ? '洗消与气体检测均已达标！户外逃生门正在开启！' : '已完成 ≥ 15 分钟流动清水持续冲洗，酸液彻底稀释清除！请继续完成气闸室通风与气体检测。',
+            'success',
+            '[洗消达标]'
+          );
+          var showEyeKb = function () {
+            Sector7.Audio.success();
+            Sector7.UI.showKnowledgeCard({
+              mode: 'success',
+              badge: '知识卡 #6 已解锁 · 15 分钟应急冲洗完成',
+              knowledgeId: 'decon_eyewash'
+            });
+          };
+          if (bothReady) {
+            triggerDoorUnlockSequence('r3_door', showEyeKb);
+          } else {
+            showEyeKb();
+          }
         }
       }, 110);
     });
@@ -901,17 +1013,29 @@
         btnConfirm.addEventListener('click', function () {
           Sector7.State.setFlag('r3GasPassed', true);
           Sector7.State.unlockKnowledge('gas_detection');
-          if (Sector7.State.get().flags.r3DeconDone) {
+          var bothReady = Sector7.State.get().flags.r3DeconDone;
+          if (bothReady) {
             Sector7.State.unlockRoom('room4');
           }
-          Sector7.Audio.success();
           Sector7.UI.closeModal();
-          Sector7.UI.setNarration('气闸室气体检测合格（O₂ 20.6% / Cl₂ 0.0 ppm / LEL 0.0%），30 分钟内有效！请点击高压气闸逃生门撤离至厂区。', 'success', '[气体达标]');
-          Sector7.UI.showKnowledgeCard({
-            mode: 'success',
-            badge: '知识卡 #7 已解锁 · 先通风再检测合格',
-            knowledgeId: 'gas_detection'
-          });
+          Sector7.UI.setNarration(
+            bothReady ? '气闸室洗消与气体检测全部合格，户外逃生门正在开启！' : '气闸室气体检测合格（O₂ 20.6% / Cl₂ 0.0 ppm / LEL 0.0%），请确保完成左侧 15 分钟应急洗消后再出门！',
+            'success',
+            '[气体达标]'
+          );
+          var showGasKb = function () {
+            Sector7.Audio.success();
+            Sector7.UI.showKnowledgeCard({
+              mode: 'success',
+              badge: '知识卡 #7 已解锁 · 先通风再检测合格',
+              knowledgeId: 'gas_detection'
+            });
+          };
+          if (bothReady) {
+            triggerDoorUnlockSequence('r3_door', showGasKb);
+          } else {
+            showGasKb();
+          }
         });
       }
     }
@@ -980,8 +1104,8 @@
   function openFinalEmergencyReport() {
     var wrap = document.createElement('div');
     wrap.innerHTML =
-      '<div class="puzzle-intro" style="border-color:var(--fine-green);color:#d9ffef;">' +
-      '  ✓ 抉择正确！你已避开下风向毒气羽流与低洼管廊，安全登上<strong>西北方上风侧高地应急集合点</strong>！<br/>' +
+      '<div class="puzzle-intro">' +
+      '  你已避开下风向毒气羽流与低洼管廊，安全登上<strong>西北方上风侧高地应急集合点</strong>！<br/>' +
       '  请最后一步通过应急专线，勾选规范报警必须向厂区调度与 119 报告的关键信息：' +
       '</div>' +
       '<div class="report-checklist">' +
@@ -991,9 +1115,14 @@
       '  <label class="report-check-item"><input type="checkbox" value="people" /> <strong>人员撤离情况：</strong>值班员已撤至西北高地集合点，现场无滞留被困人员</label>' +
       '  <label class="report-check-item"><input type="checkbox" value="hide" /> 暂不向外部应急部门通报介质名称，天亮后内部自行处理即可</label>' +
       '</div>' +
+      '<div id="callHintBox" hidden></div>' +
       '<div style="display:flex;justify-content:flex-end;">' +
-      '  <button class="btn btn-primary btn-lg" id="btnSubmitReport">📡 发送应急报警并结束演练</button>' +
+      '  <button class="btn btn-amber btn-lg" id="btnSubmitReport">📡 发送应急报警并结束演练</button>' +
       '</div>';
+
+    var callHintBox = wrap.querySelector('#callHintBox');
+    var callHintText = '规范危化品报警必须勾选前 4 项（准确地点、泄漏介质与处置进展、风向气象、人员撤离情况），严禁勾选最后一项隐瞒不报！';
+    updateTwoFailHint(callHintBox, 'r4_call', callHintText);
 
     wrap.querySelector('#btnSubmitReport').addEventListener('click', function () {
       var boxes = wrap.querySelectorAll('input[type="checkbox"]');
@@ -1002,6 +1131,8 @@
         if (boxes[i].checked) vals.push(boxes[i].value);
       }
       if (vals.indexOf('hide') !== -1) {
+        Sector7.State.recordPuzzleMistake('r4_call');
+        updateTwoFailHint(callHintBox, 'r4_call', callHintText);
         Sector7.State.applyPenalty(
           15,
           '严禁瞒报迟报危化品泄漏事故',
@@ -1011,6 +1142,8 @@
         return;
       }
       if (vals.length < 4) {
+        Sector7.State.recordPuzzleMistake('r4_call');
+        updateTwoFailHint(callHintBox, 'r4_call', callHintText);
         Sector7.Audio.alarm();
         Sector7.UI.setNarration('应急报警要素不完整！请完整勾选事故地点、泄漏介质、当前风向与人员撤离情况 4 项核心信息。', 'warn', '[信息缺漏]');
         return;
@@ -1023,10 +1156,25 @@
   }
 
   /* ------------------------------------------------------------------------
-     统一场景热区点击分发器
+     统一场景热区点击分发器（含严格跨房间/未解锁拦截守卫，杜绝隔墙瞬移 Bug！）
      ------------------------------------------------------------------------ */
   function handleHotspot(hotspotId) {
     var s = Sector7.State.get();
+
+    // 严格校验目标归属区域：处于当前房间且目标房间未解锁或未进入时，禁止任何跨房间交互！
+    var ownerRoom = getHotspotOwnerRoom(hotspotId);
+    if (ownerRoom) {
+      var isUnlocked = s.unlockedRooms.indexOf(ownerRoom) !== -1;
+      if (!isUnlocked || ownerRoom !== s.currentRoom) {
+        Sector7.Audio.alarm();
+        Sector7.UI.setNarration(
+          '当前区域封锁尚未解除或尚未进入目标区域，无法隔墙跨房间操作下一区设备！请先完成本区处置。',
+          'warn',
+          '[跨区拦截]'
+        );
+        return;
+      }
+    }
 
     // --- ROOM 1 ---
     if (hotspotId === 'r1_desk') {
@@ -1182,12 +1330,14 @@
         Sector7.State.setFlag('rhDoorUnlocked', true);
         Sector7.State.unlockRoom('room3');
         Sector7.State.unlockKnowledge('ex_tools');
-        Sector7.Audio.success();
-        Sector7.UI.setNarration('铍青铜防爆扳手无火花安全旋开卡死门栓！通往「缓冲与洗消气闸（R4）」的 Ex 防爆气密门现已滑开！', 'success', '[防爆门解锁]');
-        Sector7.UI.showKnowledgeCard({
-          mode: 'success',
-          badge: '知识卡 #5 已解锁 · Ex 防爆区铜合金无火花工具',
-          knowledgeId: 'ex_tools'
+        Sector7.UI.setNarration('铍青铜防爆扳手无火花安全旋开卡死门栓！Ex 防爆气密门正在液压滑开！', 'success', '[防爆门解锁]');
+        triggerDoorUnlockSequence('rh_door', function () {
+          Sector7.Audio.success();
+          Sector7.UI.showKnowledgeCard({
+            mode: 'success',
+            badge: '知识卡 #5 已解锁 · Ex 防爆区铜合金无火花工具',
+            knowledgeId: 'ex_tools'
+          });
         });
       }
 

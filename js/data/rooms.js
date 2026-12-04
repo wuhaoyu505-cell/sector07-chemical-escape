@@ -133,8 +133,8 @@
       hotspots: [
         { id: 'r4_windsock', label: '红白风向标', solvedWhen: function (s) { return s.flags.r4WindChecked; } },
         { id: 'r4_upwind', label: '西北高地平台', solvedWhen: function (s) { return s.flags.escaped; } },
-        { id: 'r4_culvert', label: '地下管廊捷径', dangerWhen: function () { return true; } },
-        { id: 'r4_downwind', label: '东南厂区大门', dangerWhen: function () { return true; } }
+        { id: 'r4_culvert', label: '地下管廊捷径' },
+        { id: 'r4_downwind', label: '东南厂区大门' }
       ],
       getHint: function (s) {
         if (!s.flags.r4WindChecked) {

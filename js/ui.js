@@ -121,9 +121,14 @@
      HUD / 字幕 / 场景底图与热区渲染
      ------------------------------------------------------------------------ */
   function setNarration(text, tone, prefix) {
-    dom.narrationBar.className = 'narration-bar' + (tone ? ' ' + tone : '');
+    var wasOpen = dom.narrationBar && dom.narrationBar.classList.contains('drawer-open');
+    dom.narrationBar.className = 'narration-bar' + (tone ? ' ' + tone : '') + (wasOpen ? ' drawer-open' : '');
     dom.narrationPrefix.textContent = prefix || '[现场勘查]';
     dom.narrationText.textContent = text;
+    var dot = document.getElementById('mobileHintDot');
+    if (dot && !wasOpen) {
+      dot.hidden = false;
+    }
   }
 
   function flashAlert() {
@@ -414,19 +419,51 @@
     s.hintsUsed += 1;
     Sector7.Audio.radio();
     var room = Sector7.ROOMS[s.currentRoom];
-    var text = room.getHint(s);
-    var html =
-      '<div class="examine-stage" style="align-items:flex-start;">' +
-      '  <div style="font-family:var(--font-mono);color:var(--fine-green);font-size:0.82rem;">CH-07 // 应急安全指挥频道已接通</div>' +
-      '  <p style="font-size:0.96rem;color:#eaf6fc;line-height:1.7;">' + text + '</p>' +
-      '  <p style="font-size:0.78rem;color:var(--text-dim);">提示不扣减安全值，建议同时打开顶部「📁 文档」查阅现场收集的 SDS 与 SOP 卡。</p>' +
-      '</div>';
-    openModal('RADIO HINT', '应急对讲机安全提示', html);
+    var fullText = room.getHint(s);
+
+    // 检查当前房间是否已有任意题目累计错选 >= 2 次；否则优先引导自主查阅文档，同时保留“强制获取提示”防卡关
+    var roomPrefixMap = { room1: 'r1_', room2: 'r2_', room_hazmat: 'rh_', room3: 'r3_', room4: 'r4_' };
+    var pfx = roomPrefixMap[s.currentRoom] || '';
+    var hasTwoFail = false;
+    if (s.puzzleMistakes) {
+      Object.keys(s.puzzleMistakes).forEach(function (k) {
+        if (k.indexOf(pfx) === 0 && s.puzzleMistakes[k] >= 2) hasTwoFail = true;
+      });
+    }
+
+    var wrap = document.createElement('div');
+    wrap.className = 'examine-stage';
+    wrap.style.alignItems = 'flex-start';
+
+    if (hasTwoFail) {
+      wrap.innerHTML =
+        '<div style="font-family:var(--font-mono);color:var(--caution-amber);font-size:0.82rem;">CH-07 // 应急安全指挥频道（已解锁详细提示）</div>' +
+        '<p style="font-size:0.95rem;color:#eaf6fc;line-height:1.7;">' + fullText + '</p>' +
+        '<p style="font-size:0.78rem;color:var(--text-dim);">提示不扣减安全值，可随时打开顶部「📁 文档」查阅 SDS 与 SOP 卡。</p>';
+    } else {
+      wrap.innerHTML =
+        '<div style="font-family:var(--font-mono);color:var(--crt-cyan);font-size:0.82rem;">CH-07 // 应急安全指挥频道（自主研判模式）</div>' +
+        '<p style="font-size:0.94rem;color:#dceaf2;line-height:1.7;">为保证演练实效，请优先查阅本区控制台/工作台收集的<strong>现场文档（📁）</strong>并通过「🔍 检查细节」独立研判。同一环节<strong>连续误选 2 次后</strong>会自动解锁详细规程提示。</p>' +
+        '<button type="button" class="btn btn-secondary btn-sm" id="btnRevealFullRadio">📻 若仍卡关：请求指挥官播报详细指引</button>' +
+        '<div id="radioFullReveal" hidden style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-steel);font-size:0.92rem;color:#ffe4b0;line-height:1.65;"></div>';
+      wrap.querySelector('#btnRevealFullRadio').addEventListener('click', function () {
+        Sector7.Audio.click();
+        var box = wrap.querySelector('#radioFullReveal');
+        box.hidden = false;
+        box.textContent = fullText;
+        this.hidden = true;
+      });
+    }
+    openModal('RADIO HINT', '应急对讲机安全提示', wrap);
   }
 
   function renderWinScreen() {
     var s = Sector7.State.get();
     var grade = Sector7.State.computeGrade();
+    var playerName = (s.playerId || '匿名巡检员').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    var lbHtml = (Sector7.Leaderboard && Sector7.Leaderboard.renderBoardHtml)
+      ? Sector7.Leaderboard.renderBoardHtml(8)
+      : '';
     var kbHtml = Sector7.KNOWLEDGE_ORDER.map(function (kid) {
       var kb = Sector7.KNOWLEDGE[kid];
       return (
@@ -440,12 +477,12 @@
 
     dom.winCardBody.innerHTML =
       '<div class="title-badge" style="color:var(--fine-green);border-color:var(--fine-green);background:rgba(46,229,157,0.1);">ESCAPE COMPLETE // 七号车间应急撤离成功</div>' +
-      '<h2 style="font-size:1.55rem;margin-bottom:4px;">已安全抵达西北方上风侧高地集合点</h2>' +
-      '<p style="font-size:0.9rem;color:var(--text-muted);">你已规范完成呼吸防护、带电初期灭火、LOTO能量隔离、危化品分储与干砂覆压、Ex防爆工具开锁、强酸应急洗消、受限气闸检测与氯气风向撤离全部 8 项环节。</p>' +
+      '<h2 style="font-size:1.45rem;margin-bottom:4px;">已安全抵达西北方上风侧高地集合点</h2>' +
+      '<p style="font-size:0.88rem;color:var(--text-muted);">巡检员 <strong style="color:#fff;">' + playerName + '</strong> 已规范完成全部 8 项化工应急处置，本次成绩已自动录入公开排行榜！</p>' +
       '<div class="rank-banner">' +
       '  <div>' +
-      '    <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-dim);">SAFETY EVALUATION RANK</div>' +
-      '    <div style="font-size:1.1rem;font-weight:700;margin-top:4px;">' + grade.label + '</div>' +
+      '    <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-dim);">INSPECTOR // ' + playerName + '</div>' +
+      '    <div style="font-size:1.08rem;font-weight:700;margin-top:4px;">' + grade.label + '</div>' +
       '  </div>' +
       '  <div class="rank-letter rank-' + grade.rank + '">' + grade.rank + '</div>' +
       '</div>' +
@@ -454,15 +491,31 @@
       '  <div class="stat-tile"><span class="num">' + s.safety + '%</span><span class="lbl">最终安全状态</span></div>' +
       '  <div class="stat-tile"><span class="num">' + s.mistakes + ' 次</span><span class="lbl">违规操作次数</span></div>' +
       '</div>' +
-      '<div style="max-height:210px;overflow-y:auto;margin-bottom:16px;" class="kb-list">' + kbHtml + '</div>' +
+      '<div class="win-lb-section">' +
+      '  <div class="win-lb-title">🏆 应急演练光荣榜（按等级 → 用时实时排行）</div>' +
+      '  <div class="win-lb-wrap">' + lbHtml + '</div>' +
+      '</div>' +
+      '<div style="max-height:155px;overflow-y:auto;margin-bottom:14px;" class="kb-list">' + kbHtml + '</div>' +
       '<div class="result-actions">' +
       '  <button class="btn btn-primary btn-lg" id="btnReplayGame">重新挑战（冲击 S 级零失误）</button>' +
+      '  <button class="btn btn-secondary" id="btnBackToTitle">🏠 返回开屏页查看排行榜</button>' +
       '</div>';
 
     document.getElementById('btnReplayGame').addEventListener('click', function () {
       Sector7.Audio.click();
       dom.winScreen.hidden = true;
       Sector7.State.resetAll();
+    });
+    document.getElementById('btnBackToTitle').addEventListener('click', function () {
+      Sector7.Audio.click();
+      dom.winScreen.hidden = true;
+      dom.titleScreen.hidden = false;
+      dom.gameShell.classList.add('title-bg-mode');
+      if (Sector7.Leaderboard) Sector7.Leaderboard.refreshTitleBoard();
+      if (Sector7.World3D && Sector7.World3D.setTitlePreview) {
+        Sector7.World3D.setTitlePreview(true);
+        setTimeout(function () { Sector7.World3D.resize(); }, 40);
+      }
     });
     dom.winScreen.hidden = false;
   }

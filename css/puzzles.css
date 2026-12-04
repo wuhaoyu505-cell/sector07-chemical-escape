@@ -190,8 +190,24 @@
 }
 
 .device-card.highlight-ok {
-  border-color: var(--fine-green);
-  background: rgba(46, 229, 157, 0.06);
+  border-color: var(--border-steel);
+  background: #0a1218;
+}
+
+/* 连续错选 2 次后才解锁的渐进式规程提示框 */
+.two-fail-hint {
+  margin-top: 10px;
+  padding: 10px 13px;
+  border-radius: 5px;
+  background: rgba(245, 166, 35, 0.10);
+  border: 1px dashed rgba(245, 166, 35, 0.65);
+  color: #ffe3ad;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.two-fail-hint strong {
+  color: #ffc65c;
 }
 
 .device-card-head {

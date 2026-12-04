@@ -29,40 +29,74 @@
     </div>
   </div>
 
-  <!-- 1. 游戏级实时 3D 背景开场主菜单（Title Screen） -->
+  <!-- 1. 游戏级实时 3D 背景开场主菜单（含玩家自拟 ID 录入 + 公开排行榜） -->
   <section class="overlay-screen title-screen active" id="titleScreen" aria-label="游戏封面">
-    <div class="title-menu-wrap">
-      <div class="title-card title-card-game">
-        <div class="title-badge">K组 · 化工安全工程实践 · SECTOR-07 EMERGENCY PROTOCOL</div>
-        <h1 class="title-main">
-          <span class="title-zh">七号化工厂：应急封锁</span>
-          <span class="title-en">SECTOR-07 : CHEMICAL EMERGENCY PROTOCOL</span>
-        </h1>
-        <p class="title-brief">
-          凌晨 02:11，七号精细化工厂突发<strong>液氯储罐微漏</strong>与 <strong>380V 配电柜电弧起火</strong>，全厂触发二级安全联锁封锁。
-          你将以<strong>第一人称视角</strong>手持战术手电，穿行于 <strong>5 个无缝互联的 3D 化工封锁区域</strong>，严格依现行国家标准完成个体防护、初期灭火、LOTO 隔离、危化品分储、Ex 防爆工具开锁、洗消监测与上风向撤离。
-        </p>
-        <div class="title-features">
-          <div class="feature-chip"><strong>第一人称 3D</strong> · 双持手电与实景漫游</div>
-          <div class="feature-chip"><strong>5</strong> 大无缝互联暗黑工业封锁区</div>
-          <div class="feature-chip"><strong>8</strong> 项实操化工安全机制 + 事故 CG</div>
-          <div class="feature-chip"><strong>现行国标</strong> · GB 15603 / 30871 / 11984</div>
+    <div class="title-layout-grid">
+      <div class="title-menu-wrap">
+        <div class="title-card title-card-game">
+          <div class="title-badge">K组 · 化工安全工程实践 · SECTOR-07 EMERGENCY PROTOCOL</div>
+          <h1 class="title-main">
+            <span class="title-zh">七号化工厂：应急封锁</span>
+            <span class="title-en">SECTOR-07 : CHEMICAL EMERGENCY PROTOCOL</span>
+          </h1>
+          <p class="title-brief">
+            凌晨 02:11，七号精细化工厂突发<strong>液氯储罐微漏</strong>与 <strong>380V 配电柜电弧起火</strong>，全厂触发二级安全联锁封锁。
+            你将以<strong>第一人称视角</strong>手持战术手电，穿行于 <strong>5 个无缝互联的 3D 化工封锁区域</strong>，严格依现行国家标准完成个体防护、初期灭火、LOTO 隔离、危化品分储、Ex 防爆工具开锁、洗消监测与上风向撤离。
+          </p>
+
+          <!-- 玩家个人信息录入（自拟巡检员 ID，必填，通关后写入排行榜） -->
+          <div class="player-id-box" id="playerIdBox">
+            <label class="player-id-label" for="playerIdInput">🪪 巡检员档案录入（自拟 ID · 必填，用于记录通关成绩与排行榜）</label>
+            <div class="player-id-row">
+              <input
+                type="text"
+                id="playerIdInput"
+                class="player-id-input"
+                maxlength="18"
+                autocomplete="off"
+                placeholder="请输入你的自拟 ID（如：化工2301-张三）"
+              />
+            </div>
+            <div class="player-id-error" id="playerIdError" hidden>⚠ 请先输入你的自拟巡检员 ID 再开始应急演练！</div>
+          </div>
+
+          <div class="title-features">
+            <div class="feature-chip"><strong>第一人称 3D</strong> · 右手手电与实景漫游</div>
+            <div class="feature-chip"><strong>5</strong> 大无缝互联暗黑工业封锁区</div>
+            <div class="feature-chip"><strong>8</strong> 项实操化工安全机制 + 事故 CG</div>
+            <div class="feature-chip"><strong>现行国标</strong> · GB 15603 / 30871 / 11984</div>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-primary btn-lg" id="btnStartGame">
+              <span class="btn-dot"></span> 开始应急演练（播放剧情序幕）
+            </button>
+            <button class="btn btn-secondary" id="btnQuickStart">
+              ⚡ 跳过序幕 · 直接进入
+            </button>
+            <button class="btn btn-ghost" id="btnShowGuideFromTitle">
+              操作说明与国标依据
+            </button>
+          </div>
+          <p class="title-footnote">
+            桌面端：WASD 移动 · 拖拽/锁定视角 · 点击物体或按 E 交互 · F 开关手电 ｜ 移动端：自动全屏横屏 · 左侧摇杆 · 右侧滑屏交互
+          </p>
         </div>
-        <div class="title-actions">
-          <button class="btn btn-primary btn-lg" id="btnStartGame">
-            <span class="btn-dot"></span> 开始应急演练（播放剧情序幕）
-          </button>
-          <button class="btn btn-secondary" id="btnQuickStart">
-            ⚡ 跳过序幕 · 直接进入
-          </button>
-          <button class="btn btn-ghost" id="btnShowGuideFromTitle">
-            操作说明与国标依据
-          </button>
-        </div>
-        <p class="title-footnote">
-          桌面端：WASD 移动 · 拖拽/锁定视角 · 点击物体或按 E 交互 · F 开关手电 ｜ 移动端：推荐横屏全屏 · 左侧摇杆 · 右侧滑屏交互
-        </p>
       </div>
+
+      <!-- 开屏公开排行榜（所有人可直接查看通关等级与用时） -->
+      <aside class="title-leaderboard-card" id="titleLeaderboardCard" aria-label="应急演练排行榜">
+        <div class="lb-card-head">
+          <div>
+            <div class="lb-badge">LEADERBOARD // 演练光荣榜</div>
+            <h2 class="lb-title">🏆 通关等级与用时排行</h2>
+          </div>
+          <span class="lb-count-pill">共 <strong id="lbTotalCount">3</strong> 条</span>
+        </div>
+        <div class="lb-card-body" id="titleLeaderboardBody"></div>
+        <div class="lb-card-foot">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnOpenFullLeaderboard">📋 完整榜单 / 分享与汇入成绩</button>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -192,10 +226,17 @@
         <div class="scene-transition" id="sceneTransition" aria-hidden="true"></div>
       </div>
 
-      <!-- 底部经典字幕/现场记录条 -->
+      <!-- 移动端左侧悬浮可收起小提示开关（不挡主视野，需要看时点击弹出） -->
+      <button class="mobile-hint-toggle" id="btnMobileHintDrawer" type="button" title="展开或收起现场提示窗口">
+        <span class="mht-dot" id="mobileHintDot" hidden></span>
+        <span>📋 提示</span>
+      </button>
+
+      <!-- 底部经典字幕/现场记录条（移动端折叠为左侧半透明弹出小窗） -->
       <div class="narration-bar" id="narrationBar" role="status" aria-live="polite">
         <span class="narration-prefix" id="narrationPrefix">[现场勘查]</span>
         <p class="narration-text" id="narrationText">已进入 3D 封锁中控室。按 WASD 走动、拖拽画面环顾，先查看中央控制台日志与左侧 PPE 装备柜。</p>
+        <button class="narration-close-btn" id="btnCloseNarration" type="button" aria-label="收起提示">✕</button>
       </div>
     </main>
 
@@ -284,6 +325,7 @@
   <script src="js/data/items.js"></script>
   <script src="js/data/files.js"></script>
   <script src="js/data/rooms.js"></script>
+  <script src="js/leaderboard.js"></script>
   <script src="js/state.js"></script>
   <script src="js/textures3d.js"></script>
   <script src="js/player3d.js"></script>

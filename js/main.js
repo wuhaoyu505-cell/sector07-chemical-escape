@@ -127,7 +127,66 @@
       });
     }
 
+    // 玩家自拟 ID 校验 + 预填上次记录
+    var idInput = document.getElementById('playerIdInput');
+    var idErr = document.getElementById('playerIdError');
+    if (idInput && Sector7.Leaderboard) {
+      idInput.value = Sector7.Leaderboard.getPlayerId() || '';
+      idInput.addEventListener('input', function () {
+        if (idErr) idErr.hidden = true;
+        idInput.classList.remove('input-error');
+      });
+    }
+
+    function requirePlayerId() {
+      if (!idInput) return true;
+      var val = idInput.value.trim();
+      if (!val) {
+        Sector7.Audio.alarm();
+        if (idErr) idErr.hidden = false;
+        idInput.classList.add('input-error');
+        idInput.focus();
+        return false;
+      }
+      if (idErr) idErr.hidden = true;
+      idInput.classList.remove('input-error');
+      if (Sector7.Leaderboard) Sector7.Leaderboard.setPlayerId(val);
+      Sector7.State.setPlayerId(val);
+      return true;
+    }
+
+    var btnFullLb = document.getElementById('btnOpenFullLeaderboard');
+    if (btnFullLb) {
+      btnFullLb.addEventListener('click', function () {
+        Sector7.Audio.click();
+        if (Sector7.Leaderboard) Sector7.Leaderboard.openFullLeaderboardModal();
+      });
+    }
+
+    // 移动端左侧半透明可折叠提示小窗开关
+    var btnMobHint = document.getElementById('btnMobileHintDrawer');
+    var btnCloseNar = document.getElementById('btnCloseNarration');
+    var mobDot = document.getElementById('mobileHintDot');
+    if (btnMobHint && dom.narrationBar) {
+      btnMobHint.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Sector7.Audio.click();
+        var open = dom.narrationBar.classList.toggle('drawer-open');
+        btnMobHint.classList.toggle('active', open);
+        if (open && mobDot) mobDot.hidden = true;
+      });
+    }
+    if (btnCloseNar && dom.narrationBar) {
+      btnCloseNar.addEventListener('click', function (e) {
+        e.stopPropagation();
+        Sector7.Audio.click();
+        dom.narrationBar.classList.remove('drawer-open');
+        if (btnMobHint) btnMobHint.classList.remove('active');
+      });
+    }
+
     document.getElementById('btnStartGame').addEventListener('click', function () {
+      if (!requirePlayerId()) return;
       Sector7.Audio.click();
       enterPlayableGame(true);
     });
@@ -135,6 +194,7 @@
     var btnQuick = document.getElementById('btnQuickStart');
     if (btnQuick) {
       btnQuick.addEventListener('click', function () {
+        if (!requirePlayerId()) return;
         Sector7.Audio.click();
         enterPlayableGame(false);
       });
@@ -348,6 +408,17 @@
       if (eventName === 'penalty') {
         Sector7.UI.flashAlert();
         Sector7.UI.renderHud();
+        // 精确按单题计数：同一题目第 1 次错选仅提示拦截，不直接泄题；错选 >= 2 次后再弹出完整规程提示与知识卡！
+        var justFirstPuzzleErr = state.lastPuzzleMistakeAt && (Date.now() - state.lastPuzzleMistakeAt < 600) && state.lastPuzzleMistakeCount === 1;
+        var modalIsOpen = dom.modalBackdrop && !dom.modalBackdrop.hidden;
+        if (modalIsOpen && justFirstPuzzleErr) {
+          Sector7.UI.setNarration(
+            payload.reasonTitle + '（安全值 -' + payload.amount + '%）— 请结合现场文档重新思考（本题再错 1 次后将解锁规程提示）。',
+            'danger',
+            '[违规拦截]'
+          );
+          return;
+        }
         Sector7.UI.setNarration(payload.reasonTitle + '（安全值 -' + payload.amount + '%）', 'danger', '[安全警报]');
         if (state.safety > 0) {
           Sector7.UI.showKnowledgeCard({
@@ -390,6 +461,9 @@
     }
     bindGlobalEvents();
     subscribeState();
+    if (Sector7.Leaderboard && Sector7.Leaderboard.refreshTitleBoard) {
+      Sector7.Leaderboard.refreshTitleBoard();
+    }
     // 页面加载即在封面底层启动实时暗黑 3D 巡镜背景（游戏级主菜单体验！）
     ensureWorldReady();
     if (Sector7.World3D && Sector7.World3D.setTitlePreview) {

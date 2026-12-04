@@ -55,11 +55,13 @@
     upwindBeacon: null,
     // 全局悬浮工业微尘
     dustPoints: null,
-    // 第一人称写实真人双手：右手持战术手电筒（偏移发光源）+ 左手持应急道具/自然待机
+    // 第一人称写实真人双手：右手持战术手电筒（偏移发光源）+ 左手持应急道具/自然待机 + 双手举戴 SCBA 面罩
     vmRoot: null, vmRightTorch: null, vmTorchTip: null, vmTorchLens: null, vmTorchGlow: null,
     vmLeftIdleHand: null, vmFillLight: null,
+    vmScbaMask: null, maskDonProgress: null,
     vmExtinguisher: null, vmPowderPoints: null, vmPowderVel: null,
     vmWrench: null, vmGasMeter: null, vmLotoKit: null,
+    doorSteam: null, doorSteamData: null, doorSteamTimer: 0,
     extSprayActive: false, wrenchTurnActive: false, fireScaleOverride: null
   };
 
@@ -1579,10 +1581,11 @@
       }
     }
 
-    // 门 1
-    var d1Target = s.flags.r1DoorUnlocked ? 1.38 : 0;
-    dyn.door1L.position.x += (-d1Target - dyn.door1L.position.x) * lerpRate;
-    dyn.door1R.position.x += (d1Target - dyn.door1R.position.x) * lerpRate;
+    // 门 1（采用厚重液压滑门节奏，确保开门动画清晰可见）
+    var doorLerp = Math.min(1, dt * 2.15);
+    var d1Target = s.flags.r1DoorUnlocked ? 1.42 : 0;
+    dyn.door1L.position.x += (-d1Target - dyn.door1L.position.x) * doorLerp;
+    dyn.door1R.position.x += (d1Target - dyn.door1R.position.x) * doorLerp;
     var c1 = s.flags.r1DoorUnlocked ? 0x2ee59d : 0xe03b3b;
     var p1 = s.flags.r1DoorUnlocked ? 1.0 : (0.55 + Math.sin(nowSec * 4.6) * 0.45);
     dyn.beacon1.material.color.setHex(c1);
@@ -1660,9 +1663,9 @@
     if (dyn.lotoPadlock) dyn.lotoPadlock.visible = s.flags.r2LotoStep >= 3;
     if (dyn.benchMeter) dyn.benchMeter.visible = !s.flags.hasGasDetector;
 
-    var d2Target = s.flags.r2LotoDone ? 1.38 : 0;
-    dyn.door2L.position.x += (-d2Target - dyn.door2L.position.x) * lerpRate;
-    dyn.door2R.position.x += (d2Target - dyn.door2R.position.x) * lerpRate;
+    var d2Target = s.flags.r2LotoDone ? 1.42 : 0;
+    dyn.door2L.position.x += (-d2Target - dyn.door2L.position.x) * doorLerp;
+    dyn.door2R.position.x += (d2Target - dyn.door2R.position.x) * doorLerp;
     var c2 = s.flags.r2LotoDone ? 0x2ee59d : 0xf5a623;
     dyn.beacon2.material.color.setHex(c2);
     dyn.beacon2.material.emissive.setHex(c2);
@@ -1679,9 +1682,9 @@
     }
     if (dyn.latchLed) dyn.latchLed.material.color.setHex(s.flags.rhDoorUnlocked ? 0x2ee59d : 0xe03b3b);
 
-    var dHTarget = s.flags.rhDoorUnlocked ? 1.38 : 0;
-    dyn.doorHL.position.x += (-dHTarget - dyn.doorHL.position.x) * lerpRate;
-    dyn.doorHR.position.x += (dHTarget - dyn.doorHR.position.x) * lerpRate;
+    var dHTarget = s.flags.rhDoorUnlocked ? 1.42 : 0;
+    dyn.doorHL.position.x += (-dHTarget - dyn.doorHL.position.x) * doorLerp;
+    dyn.doorHR.position.x += (dHTarget - dyn.doorHR.position.x) * doorLerp;
     var cH = s.flags.rhDoorUnlocked ? 0x2ee59d : 0xf5a623;
     dyn.beaconH.material.color.setHex(cH);
     dyn.beaconH.material.emissive.setHex(cH);
@@ -1699,9 +1702,9 @@
     if (dyn.fanLed) dyn.fanLed.material.color.setHex(s.flags.r3FanRunning ? 0x2ee59d : 0xe03b3b);
 
     var r3Open = s.flags.r3DeconDone && s.flags.r3GasPassed;
-    var d3Target = r3Open ? 1.38 : 0;
-    dyn.door3L.position.x += (-d3Target - dyn.door3L.position.x) * lerpRate;
-    dyn.door3R.position.x += (d3Target - dyn.door3R.position.x) * lerpRate;
+    var d3Target = r3Open ? 1.42 : 0;
+    dyn.door3L.position.x += (-d3Target - dyn.door3L.position.x) * doorLerp;
+    dyn.door3R.position.x += (d3Target - dyn.door3R.position.x) * doorLerp;
     var c3 = r3Open ? 0x2ee59d : 0xf5a623;
     dyn.beacon3.material.color.setHex(c3);
     dyn.beacon3.material.emissive.setHex(c3);
@@ -1755,14 +1758,71 @@
       }
     }
 
-    // 第一人称写实真人双手：右手握持战术手电筒（偏移发光源）+ 左手持应急道具 / 自然待机
+    if (dyn.doorSteam) {
+      if (dyn.doorSteamTimer > 0) {
+        dyn.doorSteamTimer = Math.max(0, dyn.doorSteamTimer - dt);
+        dyn.doorSteam.visible = true;
+        var stArr = dyn.doorSteam.geometry.attributes.position.array;
+        for (var sti = 0; sti < dyn.doorSteamData.length; sti++) {
+          var sd = dyn.doorSteamData[sti];
+          stArr[sti * 3] += sd.vx * dt;
+          stArr[sti * 3 + 1] += sd.vy * dt;
+          stArr[sti * 3 + 2] += sd.vz * dt;
+        }
+        dyn.doorSteam.geometry.attributes.position.needsUpdate = true;
+        dyn.doorSteam.material.opacity = Math.min(0.62, dyn.doorSteamTimer * 0.45);
+      } else {
+        dyn.doorSteam.visible = false;
+      }
+    }
+
+    // 第一人称写实真人双手：右手握持战术手电筒（偏移发光源）+ 左手持应急道具 / 自然待机 + 双手举戴 SCBA 面罩
     if (dyn.vmRoot) {
-      var inPureCine = titlePreviewActive || (Sector7.Cinematics && Sector7.Cinematics.isRunning && Sector7.Cinematics.isRunning() && !dyn.extSprayActive && !dyn.wrenchTurnActive);
+      var maskDonning = dyn.maskDonProgress !== null;
+      var inPureCine = titlePreviewActive || (Sector7.Cinematics && Sector7.Cinematics.isRunning && Sector7.Cinematics.isRunning() && !dyn.extSprayActive && !dyn.wrenchTurnActive && !maskDonning);
       dyn.vmRoot.visible = !inPureCine;
 
       if (dyn.vmFillLight) {
-        dyn.vmFillLight.intensity = inPureCine ? 0 : (flashEnabled ? 0.62 : 0.22);
+        dyn.vmFillLight.intensity = inPureCine ? 0 : (maskDonning ? 0.92 : (flashEnabled ? 0.62 : 0.22));
       }
+
+      // 播放双手举戴 SCBA 防毒面罩 3D 第一人称动作（双手托举面罩 -> 贴合拉紧头带 -> 放下双手）
+      if (dyn.vmScbaMask) {
+        dyn.vmScbaMask.visible = maskDonning;
+        if (maskDonning) {
+          var mp = dyn.maskDonProgress;
+          if (dyn.vmRightTorch) dyn.vmRightTorch.visible = false;
+          if (dyn.vmLeftIdleHand) dyn.vmLeftIdleHand.visible = false;
+          if (dyn.vmExtinguisher) dyn.vmExtinguisher.visible = false;
+          if (dyn.vmWrench) dyn.vmWrench.visible = false;
+          if (dyn.vmLotoKit) dyn.vmLotoKit.visible = false;
+          if (dyn.vmGasMeter) dyn.vmGasMeter.visible = false;
+
+          if (mp < 0.44) {
+            // 阶段 1：双手将 3D SCBA 全面罩从胸前稳稳举升至眼前
+            var u1 = mp / 0.44;
+            var e1 = 1 - Math.pow(1 - u1, 2.2);
+            dyn.vmScbaMask.position.set(0, -0.48 + e1 * 0.47, -0.46 + e1 * 0.16);
+            dyn.vmScbaMask.rotation.set(0.45 * (1 - e1), 0, Math.sin(u1 * Math.PI) * 0.04);
+          } else if (mp < 0.74) {
+            // 阶段 2：双手扣合面罩并微调气密束带（贴近面部）
+            var u2 = (mp - 0.44) / 0.30;
+            var e2 = u2 * u2 * (3 - 2 * u2);
+            dyn.vmScbaMask.position.set(Math.sin(u2 * Math.PI * 3) * 0.012, -0.01, -0.30 + e2 * 0.19);
+            dyn.vmScbaMask.rotation.set(-0.04 * e2, 0, Math.sin(u2 * Math.PI * 2) * 0.03);
+          } else {
+            // 阶段 3：面罩气密锁定完成，双手缓缓放下离开视野
+            var u3 = (mp - 0.74) / 0.26;
+            dyn.vmScbaMask.position.set(0, -0.01 - u3 * 0.48, -0.11 - u3 * 0.12);
+            dyn.vmScbaMask.rotation.set(-0.04, 0, 0);
+          }
+          dyn.vmRoot.position.set(0, 0, 0);
+        } else {
+          if (dyn.vmRightTorch) dyn.vmRightTorch.visible = true;
+        }
+      }
+
+      if (!maskDonning) {
 
       // 计算视角转向角速度，给右手手电筒与左手叠加真实生理惯性滞后（不再僵硬锁死中央！）
       var curYaw = Sector7.Player3D ? Sector7.Player3D.getYaw() : 0;
@@ -1841,6 +1901,7 @@
           dyn.vmPowderPoints.geometry.attributes.position.needsUpdate = true;
         }
       }
+      } // end !maskDonning
     }
 
     // 手电筒光束真正从【右手手电筒灯头偏移坐标】发出，并带轻微惯性向正前方汇聚照射！
@@ -2368,6 +2429,67 @@
       lk.visible = false;
       root.add(lk);
       dyn.vmLotoKit = lk;
+
+      // 5. 双手托举穿戴 3D SCBA 正压式空气呼吸器全面罩模型（戴口罩过程可见双手将面罩举到眼前扣合！）
+      var scbaGroup = new THREE.Group();
+      scbaGroup.position.set(0, -0.45, -0.45);
+      var maskRimMat = new THREE.MeshStandardMaterial({ color: 0x12191f, roughness: 0.65, metalness: 0.2 });
+      var visorMat = new THREE.MeshStandardMaterial({
+        color: 0x6ec7de, transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.25, side: THREE.DoubleSide
+      });
+      var valveMat = new THREE.MeshStandardMaterial({ color: 0x263540, metalness: 0.72, roughness: 0.3 });
+      var hoseYelMat = new THREE.MeshStandardMaterial({ color: 0xd9a404, roughness: 0.48, metalness: 0.2 });
+
+      // 面罩橡胶外框 + 透明全景弧面护目镜 + 下部供气需求阀
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 12, 24), maskRimMat);
+      rim.scale.set(0.95, 1.15, 0.75);
+      scbaGroup.add(rim);
+      var visor = new THREE.Mesh(new THREE.SphereGeometry(0.112, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), visorMat);
+      visor.rotation.x = -Math.PI / 2;
+      visor.scale.set(0.92, 1.08, 0.55);
+      scbaGroup.add(visor);
+      var demandValve = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.055, 14), valveMat);
+      demandValve.rotation.x = Math.PI / 2;
+      demandValve.position.set(0, -0.095, -0.025);
+      scbaGroup.add(demandValve);
+      var supplyHose = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10), hoseYelMat);
+      supplyHose.rotation.z = 0.55;
+      supplyHose.position.set(0.065, -0.135, -0.02);
+      scbaGroup.add(supplyHose);
+
+      // 左右两只写实人手稳稳握住面罩两侧边缘，随动画举起戴上！
+      var maskLHand = makeHumanHand(false, 'grip');
+      maskLHand.position.set(-0.145, -0.02, 0.02);
+      maskLHand.rotation.set(0.18, 0.22, -0.35);
+      scbaGroup.add(maskLHand);
+
+      var maskRHand = makeHumanHand(true, 'grip');
+      maskRHand.position.set(0.145, -0.02, 0.02);
+      maskRHand.rotation.set(0.18, -0.22, 0.35);
+      scbaGroup.add(maskRHand);
+
+      scbaGroup.visible = false;
+      root.add(scbaGroup);
+      dyn.vmScbaMask = scbaGroup;
+    })();
+
+    // 气密门液压开启时的门缝泄压白雾粒子系统
+    (function buildDoorSteam() {
+      var count = 56;
+      var geo = new THREE.BufferGeometry();
+      var pos = new Float32Array(count * 3);
+      var data = [];
+      for (var i = 0; i < count; i++) {
+        pos[i * 3] = 0; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = 0;
+        data.push({ vx: 0, vy: 0, vz: 0 });
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      dyn.doorSteam = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: 0xdff4ff, size: 0.58, map: Sector7.Textures3D.softParticle(), transparent: true, opacity: 0.5, depthWrite: false
+      }));
+      dyn.doorSteam.visible = false;
+      dyn.doorSteamData = data;
+      scene.add(dyn.doorSteam);
     })();
 
     // 显著压低基础环境光至 0.07（墙角近乎纯暗黑，完全由手电筒、频闪灯管、旋转红光与火焰主导！）
@@ -2438,6 +2560,23 @@
     },
     setShowerWater: function (active) {
       dyn.showerActive = !!active;
+    },
+    setMaskDonProgress: function (p) {
+      dyn.maskDonProgress = typeof p === 'number' ? Math.max(0, Math.min(1, p)) : null;
+    },
+    triggerDoorSteam: function (doorZ) {
+      if (!dyn.doorSteam || !dyn.doorSteamData) return;
+      var arr = dyn.doorSteam.geometry.attributes.position.array;
+      for (var i = 0; i < dyn.doorSteamData.length; i++) {
+        arr[i * 3] = (Math.random() - 0.5) * 0.45;
+        arr[i * 3 + 1] = 0.25 + Math.random() * 2.55;
+        arr[i * 3 + 2] = doorZ + 0.22 + (Math.random() - 0.5) * 0.15;
+        dyn.doorSteamData[i].vx = (Math.random() - 0.5) * 2.4;
+        dyn.doorSteamData[i].vy = 0.25 + Math.random() * 0.85;
+        dyn.doorSteamData[i].vz = 0.45 + Math.random() * 1.1;
+      }
+      dyn.doorSteam.geometry.attributes.position.needsUpdate = true;
+      dyn.doorSteamTimer = 1.65;
     },
     forceRefreshMarkers: updateProjectedMarkers
   };
